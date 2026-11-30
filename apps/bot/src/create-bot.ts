@@ -1,3 +1,6 @@
+SERVER PATH: apps/bot/src/create-bot.ts
+Replace the entire destination file with the code below.
+========================================================================
 import { Bot, InlineKeyboard, type Context } from "grammy";
 import type { UserRepository } from "@mcee77/db";
 import { publicDisplayName } from "@mcee77/shared";
@@ -119,7 +122,8 @@ export function createBot(options: CreateBotOptions): Bot {
 
   async function showRatingMenu(ctx: Context, edit = false) {
     const options = { reply_markup: ratingMenuKeyboard() };
-    if (edit && ctx.callbackQuery.message) {
+    const hasCallbackMessage = Boolean(ctx.callbackQuery && ctx.callbackQuery.message);
+    if (edit && hasCallbackMessage) {
       await ctx.editMessageText(ratingMenuMessage(), options);
     } else {
       await ctx.reply(ratingMenuMessage(), options);
