@@ -111,14 +111,15 @@ const cornerSend = (player: CornerPlayer, payload: unknown) => {
   if (player.socket.readyState === 1) player.socket.send(JSON.stringify(payload));
 };
 const cornerBroadcast = (room: CornerRoom, payload: unknown) => room.players.forEach((player) => cornerSend(player, payload));
-const cornerMoves = (board: CornerBoard, r: number, c: number) => {
+const cornerMoves = (board: CornerBoard, r: number, c: number, jumpsOnly = false): [number, number][] => {
   const out: [number, number][] = [];
-  for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+  if (r < 0 || r > 7 || c < 0 || c > 7 || !board[r]![c]) return out;
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
     if (!dr && !dc) continue;
-    const nr = r + dr, nc = c + dc;
-    if (nr < 0 || nr > 7 || nc < 0 || nc > 7 || board[nr]![nc]) continue;
-    const distance = Math.max(Math.abs(dr), Math.abs(dc));
-    if (distance === 1 || (distance === 2 && board[r + dr / 2]![c + dc / 2])) out.push([nr, nc]);
+    const oneR = r + dr, oneC = c + dc;
+    const twoR = r + dr * 2, twoC = c + dc * 2;
+    if (!jumpsOnly && oneR >= 0 && oneR < 8 && oneC >= 0 && oneC < 8 && board[oneR]![oneC] === null) out.push([oneR, oneC]);
+    if (twoR >= 0 && twoR < 8 && twoC >= 0 && twoC < 8 && board[oneR]![oneC] !== null && board[twoR]![twoC] === null) out.push([twoR, twoC]);
   }
   return out;
 };
@@ -189,8 +190,10 @@ app.get("/ws/corners", { websocket: true }, (socket, request) => {
         if (room.turn !== player.side || room.board[r]![c] !== player.side || !cornerMoves(room.board, r, c).some(([x, y]) => x === nr && y === nc)) {
           cornerSend(player, { type: "error", message: "Bu yurishga ruxsat yo‘q" }); return;
         }
+        const wasJump = Math.max(Math.abs(nr - r), Math.abs(nc - c)) === 2;
         room.board[nr]![nc] = player.side; room.board[r]![c] = null;
-        room.turn = player.side === "white" ? "black" : "white";
+        const canContinueJump = wasJump && cornerMoves(room.board, nr, nc, true).length > 0;
+        room.turn = canContinueJump ? player.side : player.side === "white" ? "black" : "white";
         const winner = cornerWinner(room.board);
         cornerBroadcast(room, { type: "state", board: room.board, turn: room.turn, lastMove: { from, to }, winner });
         if (winner) { cornerRooms.delete(room.id); for (const member of room.players) member.roomId = undefined; }
