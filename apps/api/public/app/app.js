@@ -440,7 +440,7 @@ els.playKarateBtn?.addEventListener("keydown", (ev) => {
 function showRatingChooser() {
   els.ratingChooser?.classList.remove("hidden");
   els.ratingResults?.classList.add("hidden");
-  if (els.ratingSubtitle) els.ratingSubtitle.textContent = "Har bir o‘yinning TOP 3 ishtirokchisi";
+  if (els.ratingSubtitle) els.ratingSubtitle.textContent = "";
   void loadRatingPreviews();
 }
 
