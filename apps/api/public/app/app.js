@@ -1,10 +1,5 @@
 
 
-/**
- * GAME BOT Mini App shell — Magazin / O‘yinlar / Reyting
- * GAMEE-like: profile chip top-left, games default tab.
- */
-
 const tg = window.Telegram?.WebApp;
 if (tg) {
   tg.ready();
