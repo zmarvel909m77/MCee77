@@ -389,6 +389,36 @@
     .rating-choice span{font-size:11px;font-weight:800;color:#c9b9ff}
     .rating-back{border:1px solid #ffffff22;border-radius:12px;background:#282239;color:#fff;padding:9px 14px;font:700 12px inherit;margin:4px 0 14px;cursor:pointer}
 
+
+    /* ONLINE GAME: Burchak alohida kartasi */
+    .online-game-section{padding:8px 16px 30px;margin-top:8px}
+    .online-game-heading{display:flex;align-items:center;gap:9px;margin:8px 4px 13px}
+    .online-game-heading .online-game-mark{width:8px;height:8px;border-radius:50%;background:#a98aff;box-shadow:0 0 12px #a98aff}
+    .online-game-heading h3{margin:0;color:#e9ddff;font-size:13px;font-weight:900;letter-spacing:1.4px}
+    .online-game-card{position:relative;width:100%;min-height:178px;display:flex;align-items:center;gap:18px;padding:18px 18px;border-radius:25px;border:1px solid rgba(194,160,255,.38);background:radial-gradient(circle at 82% 18%,rgba(140,86,255,.35),transparent 38%),linear-gradient(135deg,#21143b 0%,#17102c 55%,#29134a 100%);box-shadow:0 12px 30px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.12);color:#fff;text-align:left;overflow:hidden;cursor:pointer;transition:transform .18s ease,filter .18s ease}
+    .online-game-card:active{transform:scale(.975);filter:brightness(1.15)}
+    .online-game-card:after{content:"";position:absolute;width:180px;height:180px;border:1px solid #b89aff24;border-radius:50%;right:-58px;top:-72px;box-shadow:0 0 0 18px #b89aff0c,0 0 0 38px #b89aff08;pointer-events:none}
+    .online-game-art{width:116px;height:116px;flex:0 0 116px;display:grid;place-items:center;border-radius:22px;background:linear-gradient(145deg,#39245e,#171126);border:1px solid #c7a9ff66;box-shadow:0 8px 22px #0008,inset 0 1px 0 #fff3}
+    .online-game-art img{width:100px;height:100px;object-fit:contain}
+    .online-game-copy{min-width:0;position:relative;z-index:1}
+    .online-game-kicker{display:inline-block;color:#c5a9ff;font-size:10px;font-weight:900;letter-spacing:1.5px;margin-bottom:6px}
+    .online-game-copy strong{display:block;font-size:25px;line-height:1.05;font-weight:900;letter-spacing:.3px}
+    .online-game-copy small{display:block;color:#c6bdd7;font-size:11px;font-weight:700;margin-top:8px;line-height:1.45}
+    .online-game-open{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:8px 13px;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#c026d3);font-size:11px;font-weight:900;box-shadow:0 5px 16px #9333ea55}
+    .online-game-modal{position:fixed;inset:0;z-index:1000;background:#080510d9;backdrop-filter:blur(12px);display:flex;align-items:flex-end;justify-content:center;padding:18px 14px calc(18px + env(safe-area-inset-bottom));}
+    .online-game-modal.hidden{display:none}
+    .online-game-sheet{width:min(100%,520px);border:1px solid #ffffff20;border-radius:26px;background:linear-gradient(160deg,#24163b,#100d1e 75%);padding:22px 18px 20px;box-shadow:0 18px 60px #000a}
+    .online-game-sheet .sheet-grab{margin:0 auto 16px}
+    .online-game-sheet h2{margin:0;text-align:center;font-size:23px;font-weight:900;color:#fff}
+    .online-game-sheet p{margin:7px 0 18px;text-align:center;color:#bdb1d2;font-size:12px}
+    .online-game-mode{width:100%;display:flex;align-items:center;gap:13px;padding:14px;margin:9px 0;border-radius:17px;border:1px solid #ffffff20;background:#ffffff0b;color:#fff;text-align:left;font:inherit;cursor:pointer}
+    .online-game-mode:active{transform:scale(.985);background:#8b5cf633}
+    .online-game-mode .mode-icon{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;background:#8b5cf62b;color:#d8c5ff;font-size:24px;flex:0 0 46px}
+    .online-game-mode strong{display:block;font-size:14px;font-weight:900}
+    .online-game-mode small{display:block;color:#b9adc9;font-size:11px;margin-top:3px}
+    .online-game-cancel{width:100%;border:0;background:transparent;color:#b7a9ca;padding:12px;font:700 13px inherit}
+    @media(max-width:380px){.online-game-card{min-height:150px;padding:14px;gap:12px}.online-game-art{width:90px;height:90px;flex-basis:90px}.online-game-art img{width:80px;height:80px}.online-game-copy strong{font-size:21px}}
+
 </style>
 </head>
 
@@ -531,6 +561,25 @@
           <button type="button" class="games-dot active" data-slide="0" aria-label="KidoChop"></button>
           <button type="button" class="games-dot" data-slide="1" aria-label="2048"></button>
         </div>
+
+        <!-- Alohida ONLINE GAME kategoriyasi -->
+        <section class="online-game-section" aria-label="Online Game">
+          <div class="online-game-heading">
+            <span class="online-game-mark"></span>
+            <h3>ONLINE GAME</h3>
+          </div>
+          <button type="button" class="online-game-card" id="openCornersGame">
+            <span class="online-game-art">
+              <img src="./corners-icon.svg" alt="Burchak o‘yini belgisi" />
+            </span>
+            <span class="online-game-copy">
+              <span class="online-game-kicker">STRATEGY • 2 PLAYERS</span>
+              <strong>BURCHAK</strong>
+              <small>Botga qarshi yoki online raqib bilan o‘ynang</small>
+              <span class="online-game-open">O‘YINNI OCHISH <span aria-hidden="true">›</span></span>
+            </span>
+          </button>
+        </section>
       </section>
 
       <!-- RATING -->
@@ -565,6 +614,24 @@
       </section>
 
     </main>
+
+    <!-- BURCHAK o‘yini rejimini tanlash -->
+    <div id="cornersModeModal" class="online-game-modal hidden" role="dialog" aria-modal="true" aria-labelledby="cornersModeTitle">
+      <div class="online-game-sheet">
+        <div class="sheet-grab" aria-hidden="true"></div>
+        <h2 id="cornersModeTitle">BURCHAK</h2>
+        <p>Qanday o‘ynashni tanlang</p>
+        <button type="button" class="online-game-mode" id="cornersBotMode">
+          <span class="mode-icon" aria-hidden="true">♟</span>
+          <span><strong>Bot bilan o‘ynash</strong><small>Kompyuter raqibiga qarshi</small></span>
+        </button>
+        <button type="button" class="online-game-mode" id="cornersOnlineMode">
+          <span class="mode-icon" aria-hidden="true">◎</span>
+          <span><strong>Online raqib qidirish</strong><small>Boshqa o‘yinchini topish</small></span>
+        </button>
+        <button type="button" class="online-game-cancel" id="cornersModeCancel">Bekor qilish</button>
+      </div>
+    </div>
 
     <!-- PROFIL OYNASI: mavjud funksiyalar uchun saqlangan -->
     <div
