@@ -1,6 +1,3 @@
-SERVER PATH: apps/bot/src/create-bot.ts
-Replace the entire destination file with the code below.
-========================================================================
 import { Bot, InlineKeyboard, type Context } from "grammy";
 import type { UserRepository } from "@mcee77/db";
 import { publicDisplayName } from "@mcee77/shared";
