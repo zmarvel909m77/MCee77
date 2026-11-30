@@ -488,10 +488,13 @@ async function loadLeaderboard(game = "karate") {
 
       const mid = document.createElement("div");
       mid.innerHTML = `<p class="u-name"></p><p class="u-meta"></p>`;
-      const playerName = row.displayName || row.username || "O‘yinchi";
-      mid.querySelector(".u-name").textContent = row.username
-        ? `${playerName} (@${row.username})`
-        : playerName;
+      // Public leaderboard shows the player's display name only.
+      // Never expose the Telegram @username/handle in rating lists.
+      const playerName =
+        typeof row.displayName === "string" && row.displayName.trim()
+          ? row.displayName.trim()
+          : "O‘yinchi";
+      mid.querySelector(".u-name").textContent = playerName;
       mid.querySelector(".u-meta").textContent = "Eng yaxshi ball";
 
       const pts = document.createElement("div");
