@@ -1,9 +1,5 @@
 
 
-
-
-
-
 /**
  * GAME BOT Mini App shell — Magazin / O‘yinlar / Reyting
  * GAMEE-like: profile chip top-left, games default tab.
@@ -536,3 +532,22 @@ document.addEventListener("visibilitychange", () => {
 
 
 
+
+
+// BURCHAK: rejim tanlash oynasi
+const cornersModeModal = document.getElementById("cornersModeModal");
+const openCornersGame = document.getElementById("openCornersGame");
+const closeCornersMode = () => cornersModeModal?.classList.add("hidden");
+openCornersGame?.addEventListener("click", () => {
+  cornersModeModal?.classList.remove("hidden");
+});
+document.getElementById("cornersModeCancel")?.addEventListener("click", closeCornersMode);
+cornersModeModal?.addEventListener("click", (event) => {
+  if (event.target === cornersModeModal) closeCornersMode();
+});
+document.getElementById("cornersBotMode")?.addEventListener("click", () => {
+  location.href = "/corners/?mode=bot";
+});
+document.getElementById("cornersOnlineMode")?.addEventListener("click", () => {
+  location.href = "/corners/?mode=online";
+});
