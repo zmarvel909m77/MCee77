@@ -440,7 +440,56 @@ els.playKarateBtn?.addEventListener("keydown", (ev) => {
 function showRatingChooser() {
   els.ratingChooser?.classList.remove("hidden");
   els.ratingResults?.classList.add("hidden");
-  if (els.ratingSubtitle) els.ratingSubtitle.textContent = "O‘yin reytingini tanlang";
+  if (els.ratingSubtitle) els.ratingSubtitle.textContent = "Har bir o‘yinning TOP 3 ishtirokchisi";
+  void loadRatingPreviews();
+}
+
+function ratingPlayerName(row) {
+  return String(row.displayName || row.publicName || row.firstName || "O‘yinchi").trim() || "O‘yinchi";
+}
+
+async function renderTop3(game, targetId) {
+  const target = document.getElementById(targetId);
+  if (!target) return;
+  target.innerHTML = '<li class="rating-preview-empty">Yuklanmoqda…</li>';
+  const endpoint = game === "2048"
+    ? "/api/v1/2048/leaderboard?limit=3"
+    : "/api/v1/leaderboard?limit=3";
+  try {
+    const response = await fetch(endpoint);
+    if (!response.ok) throw new Error("Reyting yuklanmadi");
+    const payload = await response.json();
+    const rows = Array.isArray(payload.items) ? payload.items.slice(0, 3) : [];
+    target.innerHTML = "";
+    if (!rows.length) {
+      target.innerHTML = '<li class="rating-preview-empty">Hozircha ishtirokchi yo‘q</li>';
+      return;
+    }
+    rows.forEach((row, index) => {
+      const li = document.createElement("li");
+      const rank = document.createElement("span");
+      rank.className = "preview-rank";
+      rank.textContent = ["🥇", "🥈", "🥉"][index];
+      const name = document.createElement("span");
+      name.className = "preview-name";
+      name.textContent = ratingPlayerName(row);
+      const score = document.createElement("span");
+      score.className = "preview-score";
+      const value = game === "2048" ? row.bestScore : row.totalPoints;
+      score.textContent = Number(value || 0).toLocaleString("uz-UZ");
+      li.append(rank, name, score);
+      target.appendChild(li);
+    });
+  } catch (error) {
+    target.innerHTML = '<li class="rating-preview-empty">Reytingni yuklab bo‘lmadi</li>';
+  }
+}
+
+async function loadRatingPreviews() {
+  await Promise.all([
+    renderTop3("karate", "karateTop3"),
+    renderTop3("2048", "2048Top3"),
+  ]);
 }
 
 document.querySelectorAll("[data-rating-game]").forEach((button) => {
@@ -488,12 +537,7 @@ async function loadLeaderboard(game = "karate") {
 
       const mid = document.createElement("div");
       mid.innerHTML = `<p class="u-name"></p><p class="u-meta"></p>`;
-      // Public leaderboard shows the player's display name only.
-      // Never expose the Telegram @username/handle in rating lists.
-      const playerName =
-        typeof row.displayName === "string" && row.displayName.trim()
-          ? row.displayName.trim()
-          : "O‘yinchi";
+      const playerName = ratingPlayerName(row);
       mid.querySelector(".u-name").textContent = playerName;
       mid.querySelector(".u-meta").textContent = "Eng yaxshi ball";
 
