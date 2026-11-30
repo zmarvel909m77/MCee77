@@ -506,7 +506,7 @@ async function loadLeaderboard(game = "karate") {
   els.ratingResults?.classList.remove("hidden");
   if (els.ratingSubtitle) {
     els.ratingSubtitle.textContent =
-      game === "2048" ? "2048 GAME TOP 7" : "KIDO CHOP TOP 7";
+      game === "2048" ? "2048" : "KIDO CHOP";
   }
   if (els.boardStatus) els.boardStatus.textContent = "Yuklanmoqda…";
   els.boardEmpty?.classList.add("hidden");
