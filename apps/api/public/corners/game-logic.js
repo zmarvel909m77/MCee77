@@ -1,3 +1,14 @@
+
+
+
+
+
+
+
+
+
+
+
 /**
  * BURCHAK (Halma / Ugolki 8x8) — sof o'yin mantiqi.
  * Koordinatalar: [row, col], row 0 yuqorida, col 0 chapda.
@@ -74,7 +85,7 @@ export function get_valid_moves(board, piece) {
       visited.add(landingKey);
       const nextPath = [...path, landing];
       const old = found.get(landingKey);
-      if (!old || nextPath.length < old.path.length) {
+      if (!old || nextPath.length > old.path.length) {
         found.set(landingKey, { to: landing, type: "jump", path: nextPath });
       }
       explore(tr, tc, nextPath);
@@ -135,42 +146,99 @@ export function check_winner(board) {
   return null;
 }
 
-function distanceToCorner([r, c], side) {
-  // Har bir dona o'zining qarshi burchagi tomon yuradi.
-  return side === "bot" ? r + c : (7 - r) + (7 - c);
-}
 
-function boardProgress(board, side) {
-  let total = 0;
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-    if (board[r][c] === side) total += distanceToCorner([r, c], side);
-  }
-  return total;
+function distanceToCorner([r,c], side) {
+  return side === "bot" ? (7-r)+(7-c) : r+c;
 }
-
-/**
- * Bot yurishi: maqsad burchakka umumiy Manhattan masofasini
- * eng ko'p kamaytiradigan yurishni tanlaydi.
- */
-export function choose_bot_move(board) {
-  const candidates = [];
-  const before = boardProgress(board, "bot");
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
-      if (board[r][c] !== "bot") continue;
-      for (const move of get_valid_moves(board, [r, c])) {
-        const result = apply_move(board, [r, c], move.to);
-        if (!result.ok) continue;
-        const progress = before - boardProgress(result.board, "bot");
-        // Teng natijalarda zanjirli sakrashga ozgina ustunlik.
-        const score = progress + (move.type === "jump" ? 0.15 : 0);
-        candidates.push({ from: [r, c], to: move.to, path: move.path, type: move.type, score });
-      }
+function sideMoves(board, side) {
+  const out=[];
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++) if(board[r][c]===side) {
+    for(const move of get_valid_moves(board,[r,c])) {
+      const applied=apply_move(board,[r,c],move.to);
+      if(applied.ok) out.push({from:[r,c],to:move.to,path:move.path,type:move.type,board:applied.board});
     }
   }
-  if (!candidates.length) return null;
-  candidates.sort((a, b) => b.score - a.score);
-  const bestScore = candidates[0].score;
-  const best = candidates.filter(item => item.score === bestScore);
-  return best[Math.floor(Math.random() * best.length)];
+  return out;
 }
+function mobilityCount(board, side) {
+  let count=0;
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++) if(board[r][c]===side) count+=get_valid_moves(board,[r,c]).length;
+  return count;
+}
+function evaluate(board) {
+  let botDist=0,playerDist=0,botHome=0,playerHome=0,botGoal=0,playerGoal=0;
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++) {
+    const side=board[r][c]; if(!side) continue;
+    if(side==="bot") {
+      botDist+=distanceToCorner([r,c],"bot");
+      if(r<3&&c<4) botHome++;
+      if(r>=5&&c>=4) botGoal++;
+    } else {
+      playerDist+=distanceToCorner([r,c],"player");
+      if(r>=5&&c>=4) playerHome++;
+      if(r<3&&c<4) playerGoal++;
+    }
+  }
+  const botMob=mobilityCount(board,"bot");
+  const playerMob=mobilityCount(board,"player");
+  const winner=check_winner(board);
+  if(winner==="bot") return 100000;
+  if(winner==="player") return -100000;
+  // Har bir dona nishoniga yaqinlashishi, nishon burchakni to'ldirish,
+  // uyda qolgan sust donalar jarimasi va yurish erkinligi hisobga olinadi.
+  return (playerDist-botDist)*2.4 + (botGoal-playerGoal)*18
+    - botHome*1.7 + playerHome*1.7 + (botMob-playerMob)*0.32;
+}
+function minimax(board,depth,alpha,beta,maximizing,deadline,budget,state) {
+  if(Date.now()>deadline || state.nodes++>budget) return {score:evaluate(board),move:null,aborted:true};
+  const winner=check_winner(board);
+  if(depth===0||winner) return {score:evaluate(board),move:null,aborted:false};
+  const side=maximizing?"bot":"player";
+  let moves=sideMoves(board,side);
+  if(!moves.length) return {score:evaluate(board),move:null,aborted:false};
+  moves.sort((a,b)=>{
+    const ea=evaluate(a.board), eb=evaluate(b.board);
+    return maximizing?eb-ea:ea-eb;
+  });
+  // Move ordering + bounded candidate set keeps depth search within the 1 s budget.
+  if(moves.length>10) moves=moves.slice(0,10);
+  let best=null;
+  if(maximizing) {
+    let value=-Infinity;
+    for(const m of moves) {
+      const child=minimax(m.board,depth-1,alpha,beta,false,deadline,budget,state);
+      if(child.score>value){value=child.score;best=m;}
+      alpha=Math.max(alpha,value); if(beta<=alpha||child.aborted) break;
+    }
+    return {score:value,move:best,aborted:Date.now()>deadline||state.nodes>budget};
+  } else {
+    let value=Infinity;
+    for(const m of moves) {
+      const child=minimax(m.board,depth-1,alpha,beta,true,deadline,budget,state);
+      if(child.score<value){value=child.score;best=m;}
+      beta=Math.min(beta,value); if(beta<=alpha||child.aborted) break;
+    }
+    return {score:value,move:best,aborted:Date.now()>deadline||state.nodes>budget};
+  }
+}
+/** Alpha-beta minimax, iterative deepening; hard mode targets depth 6 under 850 ms. */
+export function choose_bot_move(board,difficulty="hard") {
+  const limits={easy:{depth:2,budget:1800},medium:{depth:4,budget:9000},hard:{depth:6,budget:45000}};
+  const cfg=limits[difficulty]||limits.hard;
+  const deadline=Date.now()+850;
+  const root=sideMoves(board,"bot");
+  if(!root.length) return null;
+  root.sort((a,b)=>evaluate(b.board)-evaluate(a.board));
+  let best=root[0];
+  for(let depth=1;depth<=cfg.depth;depth++) {
+    const state={nodes:0};
+    const result=minimax(board,depth,-Infinity,Infinity,true,deadline,cfg.budget,state);
+    if(result.move&&!result.aborted) best=result.move;
+    if(Date.now()>=deadline||state.nodes>cfg.budget) break;
+  }
+  return {from:best.from,to:best.to,path:best.path,type:best.type};
+}
+
+
+
+
