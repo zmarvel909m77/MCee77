@@ -1,4 +1,18 @@
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, existsSync, createReadStream } from "node:fs";
 import { resolve, dirname, extname, join } from "node:path";
@@ -87,120 +101,166 @@ if (dbPersistence.warning) {
 const app = Fastify({ logger: true, bodyLimit: MAX_AVATAR_BYTES + 64_000 });
 await app.register(fastifyWebsocket);
 
-// BURCHAK real-time matchmaking. Rooms live in memory on this API process.
+// BURCHAK real-time matchmaking. Single-process in-memory rooms.
 type CornerSide = "white" | "black";
 type CornerBoard = (CornerSide | null)[][];
+type CornerSocket = { send: (data: string) => void; readyState: number; close?: () => void };
 type CornerPlayer = {
-  socket: { send: (data: string) => void; readyState: number };
-  telegramId: number;
-  name: string;
-  side?: CornerSide;
-  roomId?: string;
+  socket: CornerSocket; telegramId: number; name: string;
+  side?: CornerSide; roomId?: string; queueTimer?: ReturnType<typeof setTimeout>;
 };
-type CornerRoom = { id: string; players: [CornerPlayer, CornerPlayer]; board: CornerBoard; turn: CornerSide; };
+type CornerRoom = {
+  id: string; players: [CornerPlayer, CornerPlayer]; board: CornerBoard;
+  turn: CornerSide; turnTimer?: ReturnType<typeof setTimeout>;
+};
 const cornerQueue: CornerPlayer[] = [];
 const cornerRooms = new Map<string, CornerRoom>();
+const cornerPlayers = new Map<number, CornerPlayer>();
 let cornerRoomSequence = 0;
+const CORNER_QUEUE_MS = 60_000;
+const CORNER_TURN_MS = 30_000;
 const cornerInitialBoard = (): CornerBoard => {
   const board: CornerBoard = Array.from({ length: 8 }, () => Array(8).fill(null));
-  for (let r = 0; r < 3; r++) for (let c = 4; c < 8; c++) board[r]![c] = "black";
-  for (let r = 5; r < 8; r++) for (let c = 0; c < 4; c++) board[r]![c] = "white";
+  for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) board[r]![c] = "black";
+  for (let r = 5; r < 8; r++) for (let c = 4; c < 8; c++) board[r]![c] = "white";
   return board;
 };
 const cornerSend = (player: CornerPlayer, payload: unknown) => {
-  if (player.socket.readyState === 1) player.socket.send(JSON.stringify(payload));
-};
-const cornerBroadcast = (room: CornerRoom, payload: unknown) => room.players.forEach((player) => cornerSend(player, payload));
-const cornerMoves = (board: CornerBoard, r: number, c: number, jumpsOnly = false): [number, number][] => {
-  const out: [number, number][] = [];
-  if (r < 0 || r > 7 || c < 0 || c > 7 || !board[r]![c]) return out;
-  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
-    if (!dr && !dc) continue;
-    const oneR = r + dr, oneC = c + dc;
-    const twoR = r + dr * 2, twoC = c + dc * 2;
-    if (!jumpsOnly && oneR >= 0 && oneR < 8 && oneC >= 0 && oneC < 8 && board[oneR]![oneC] === null) out.push([oneR, oneC]);
-    if (twoR >= 0 && twoR < 8 && twoC >= 0 && twoC < 8 && board[oneR]![oneC] !== null && board[twoR]![twoC] === null) out.push([twoR, twoC]);
+  if (player.socket.readyState === 1) {
+    try { player.socket.send(JSON.stringify(payload)); } catch { /* disconnected */ }
   }
-  return out;
+};
+const cornerBroadcast = (room: CornerRoom, payload: unknown) => room.players.forEach((p) => cornerSend(p, payload));
+const cornerInside = (r: number, c: number) => r >= 0 && r < 8 && c >= 0 && c < 8;
+const cornerMoves = (board: CornerBoard, from: [number, number], jumpsOnly = false): {to:[number,number];path:[number,number][];type:"step"|"jump"}[] => {
+  const [r,c] = from;
+  if (!cornerInside(r,c) || !board[r]![c]) return [];
+  const result: {to:[number,number];path:[number,number][];type:"step"|"jump"}[] = [];
+  const dirs: [number,number][] = [[-1,0],[1,0],[0,-1],[0,1]];
+  if (!jumpsOnly) for (const [dr,dc] of dirs) {
+    const nr=r+dr,nc=c+dc;
+    if (cornerInside(nr,nc) && board[nr]![nc] === null) result.push({to:[nr,nc],path:[[nr,nc]],type:"step"});
+  }
+  const work = board.map(row => row.slice());
+  const visited = new Set([`${r},${c}`]);
+  const found = new Map<string,{to:[number,number];path:[number,number][];type:"jump"}>();
+  const explore = (cr:number,cc:number,path:[number,number][]) => {
+    for (const [dr,dc] of dirs) {
+      const mr=cr+dr,mc=cc+dc,tr=cr+2*dr,tc=cc+2*dc;
+      if (!cornerInside(mr,mc) || !cornerInside(tr,tc) || work[mr]![mc] === null || work[tr]![tc] !== null) continue;
+      const k=`${tr},${tc}`; if (visited.has(k)) continue;
+      work[cr]![cc]=null; work[tr]![tc]=board[r]![c]; visited.add(k);
+      const next=[...path,[tr,tc] as [number,number]];
+      const old=found.get(k); if (!old || next.length > old.path.length) found.set(k,{to:[tr,tc],path:next,type:"jump"});
+      explore(tr,tc,next);
+      visited.delete(k); work[tr]![tc]=null; work[cr]![cc]=board[r]![c];
+    }
+  };
+  explore(r,c,[]);
+  return [...result,...found.values()];
+};
+const cornerApply = (board:CornerBoard,from:[number,number],to:[number,number]) => {
+  const move=cornerMoves(board,from).find(m=>m.to[0]===to[0]&&m.to[1]===to[1]);
+  if (!move) return null;
+  const next=board.map(row=>row.slice()); let cur=from;
+  for (const landing of move.path) { next[landing[0]]![landing[1]]=next[cur[0]]![cur[1]]; next[cur[0]]![cur[1]]=null; cur=landing; }
+  return {board:next,move};
 };
 const cornerWinner = (board: CornerBoard): CornerSide | null => {
-  const whiteWon = board.slice(0, 3).every((row, r) => row.slice(4).every((piece) => piece === "white"));
-  const blackWon = board.slice(5).every((row) => row.slice(0, 4).every((piece) => piece === "black"));
+  const whiteWon = board.slice(0,3).every(row=>row.slice(0,4).every(piece=>piece==="white"));
+  const blackWon = board.slice(5).every(row=>row.slice(4).every(piece=>piece==="black"));
   return whiteWon ? "white" : blackWon ? "black" : null;
 };
-const cornerRemovePlayer = (player: CornerPlayer) => {
-  const queued = cornerQueue.indexOf(player);
-  if (queued >= 0) cornerQueue.splice(queued, 1);
-  if (player.roomId) {
-    const room = cornerRooms.get(player.roomId);
-    if (room) {
-      const other = room.players.find((item) => item !== player);
-      if (other) cornerSend(other, { type: "opponent_left", message: "Raqib aloqani uzdi" });
-      cornerRooms.delete(room.id);
+const cornerClearRoom = (room:CornerRoom) => {
+  if (room.turnTimer) clearTimeout(room.turnTimer);
+  cornerRooms.delete(room.id);
+  room.players.forEach(p=>{ p.roomId=undefined; p.side=undefined; });
+};
+const cornerArmTurn = (room:CornerRoom) => {
+  if (room.turnTimer) clearTimeout(room.turnTimer);
+  room.turnTimer=setTimeout(()=>{
+    const loser=room.players.find(p=>p.side===room.turn);
+    const winner=room.players.find(p=>p!==loser);
+    if (winner) cornerSend(winner,{type:"game_over",result:"win",message:"Raqib 30 soniya ichida yurish qilmadi. Siz g‘alaba qozondingiz."});
+    if (loser) cornerSend(loser,{type:"game_over",result:"loss",message:"30 soniya ichida yurish qilinmadi. Mag‘lub bo‘ldingiz."});
+    cornerClearRoom(room);
+  },CORNER_TURN_MS);
+};
+const cornerLeave = (player:CornerPlayer, reason="Raqib aloqani uzdi") => {
+  const qi=cornerQueue.indexOf(player); if(qi>=0) cornerQueue.splice(qi,1);
+  if(player.queueTimer){clearTimeout(player.queueTimer);player.queueTimer=undefined;}
+  if(player.roomId){
+    const room=cornerRooms.get(player.roomId);
+    if(room){
+      const other=room.players.find(p=>p!==player);
+      if(other) cornerSend(other,{type:"game_over",result:"win",message:`${reason}. Siz g‘alaba qozondingiz.`});
+      cornerClearRoom(room);
     }
   }
+  if(cornerPlayers.get(player.telegramId)===player) cornerPlayers.delete(player.telegramId);
 };
-
-app.get("/ws/corners", { websocket: true }, (socket, request) => {
-  let player: CornerPlayer | null = null;
-  socket.on("message", (raw: unknown) => {
-    void (async () => {
-      let message: any;
-      try { message = JSON.parse(String(raw)); } catch { if (player) cornerSend(player, { type: "error", message: "Noto‘g‘ri xabar formati" }); else socket.send(JSON.stringify({ type: "error", message: "Noto‘g‘ri xabar formati" })); return; }
-      if (!player) {
-        if (message?.type !== "join" || typeof message.initData !== "string") {
-          socket.send(JSON.stringify({ type: "error", message: "Telegram Mini App orqali kiring" })); return;
-        }
-        const identity = resolveTelegramIdentity({ initData: message.initData }, { botToken, allowDevScoreSubmit: false, log: request.log });
-        if (!identity.ok) { socket.send(JSON.stringify({ type: "error", message: identity.error })); socket.close(); return; }
-        const user = await upsertFromIdentity(users, identity);
-        player = { socket, telegramId: identity.telegramId, name: publicDisplayName(user) || identity.displayName };
-        // Prevent the same Telegram account from entering the queue twice.
-        for (let i = cornerQueue.length - 1; i >= 0; i--) if (cornerQueue[i]!.telegramId === player.telegramId) cornerQueue.splice(i, 1);
-        const opponentIndex = cornerQueue.findIndex((candidate) => candidate.telegramId !== player!.telegramId && candidate.socket.readyState === 1);
-        if (opponentIndex < 0) {
+const cornerMatch = (a:CornerPlayer,b:CornerPlayer) => {
+  if(a.queueTimer) clearTimeout(a.queueTimer); if(b.queueTimer) clearTimeout(b.queueTimer);
+  const id=`corner-${Date.now().toString(36)}-${(++cornerRoomSequence).toString(36)}`;
+  a.side="white"; b.side="black"; a.roomId=id; b.roomId=id;
+  const room:CornerRoom={id,players:[a,b],board:cornerInitialBoard(),turn:"white"};
+  cornerRooms.set(id,room);
+  for(const p of room.players) cornerSend(p,{type:"matched",roomId:id,side:p.side,board:room.board,turn:room.turn,opponent:room.players.find(x=>x!==p)?.name??"Raqib",you:p.name});
+  cornerArmTurn(room);
+};
+app.get("/ws/corners",{websocket:true},(socket,request)=>{
+  let player:CornerPlayer|null=null;
+  socket.on("message",(raw:unknown)=>{
+    void (async()=>{
+      let msg:any;
+      try{msg=JSON.parse(String(raw));}catch{socket.send(JSON.stringify({type:"error",message:"Xabar formati noto‘g‘ri"}));return;}
+      if(!player){
+        if(msg?.type!=="join"||typeof msg.initData!=="string"||!msg.initData){socket.send(JSON.stringify({type:"error",message:"Telegram Mini App orqali kiring"}));socket.close();return;}
+        const identity=resolveTelegramIdentity({initData:msg.initData},{botToken,allowDevScoreSubmit:false,log:request.log});
+        if(!identity.ok){socket.send(JSON.stringify({type:"error",message:"Telegram tasdiqlash xatosi. Mini Appni qayta oching."}));socket.close();return;}
+        const user=await upsertFromIdentity(users,identity);
+        const old=cornerPlayers.get(identity.telegramId);
+        if(old){cornerLeave(old,"Hisob boshqa oynada ochildi");try{old.socket.close?.();}catch{}}
+        player={socket,telegramId:identity.telegramId,name:publicDisplayName(user)||identity.displayName};
+        cornerPlayers.set(player.telegramId,player);
+        const idx=cornerQueue.findIndex(p=>p.telegramId!==player!.telegramId&&p.socket.readyState===1);
+        if(idx<0){
           cornerQueue.push(player);
-          cornerSend(player, { type: "searching", message: "Raqib qidirilmoqda" });
-          return;
+          cornerSend(player,{type:"searching",message:"Raqib qidirilmoqda..."});
+          player.queueTimer=setTimeout(()=>{
+            const i=cornerQueue.indexOf(player!); if(i>=0) cornerQueue.splice(i,1);
+            if(cornerPlayers.get(player!.telegramId)===player) cornerPlayers.delete(player!.telegramId);
+            cornerSend(player!,{type:"search_timeout",message:"Ishtirokchi topilmadi"});
+          },CORNER_QUEUE_MS);
+        }else{
+          const opponent=cornerQueue.splice(idx,1)[0]!;
+          cornerMatch(opponent,player);
         }
-        const opponent = cornerQueue.splice(opponentIndex, 1)[0]!;
-        const roomId = `corner-${Date.now().toString(36)}-${(++cornerRoomSequence).toString(36)}`;
-        const players: [CornerPlayer, CornerPlayer] = [opponent, player];
-        opponent.side = "white"; player.side = "black";
-        opponent.roomId = roomId; player.roomId = roomId;
-        const room: CornerRoom = { id: roomId, players, board: cornerInitialBoard(), turn: "white" };
-        cornerRooms.set(roomId, room);
-        for (const member of players) cornerSend(member, {
-          type: "matched", roomId, side: member.side, board: room.board, turn: room.turn,
-          opponent: players.find((candidate) => candidate !== member)?.name ?? "Raqib",
-          you: member.name,
-        });
         return;
       }
-      if (message?.type === "ping") { cornerSend(player, { type: "pong", at: Date.now() }); return; }
-      if (message?.type === "cancel_search") { cornerRemovePlayer(player); cornerSend(player, { type: "cancelled" }); return; }
-      if (message?.type === "move") {
-        const room = player.roomId ? cornerRooms.get(player.roomId) : undefined;
-        if (!room || !player.side) { cornerSend(player, { type: "error", message: "O‘yin xonasi topilmadi" }); return; }
-        const { from, to } = message;
-        if (!Array.isArray(from) || !Array.isArray(to) || from.length !== 2 || to.length !== 2 || ![...from, ...to].every((n) => Number.isInteger(n) && n >= 0 && n < 8)) {
-          cornerSend(player, { type: "error", message: "Yurish koordinatasi noto‘g‘ri" }); return;
-        }
-        const [r, c] = from as [number, number]; const [nr, nc] = to as [number, number];
-        if (room.turn !== player.side || room.board[r]![c] !== player.side || !cornerMoves(room.board, r, c).some(([x, y]) => x === nr && y === nc)) {
-          cornerSend(player, { type: "error", message: "Bu yurishga ruxsat yo‘q" }); return;
-        }
-        const wasJump = Math.max(Math.abs(nr - r), Math.abs(nc - c)) === 2;
-        room.board[nr]![nc] = player.side; room.board[r]![c] = null;
-        const canContinueJump = wasJump && cornerMoves(room.board, nr, nc, true).length > 0;
-        room.turn = canContinueJump ? player.side : player.side === "white" ? "black" : "white";
-        const winner = cornerWinner(room.board);
-        cornerBroadcast(room, { type: "state", board: room.board, turn: room.turn, lastMove: { from, to }, winner });
-        if (winner) { cornerRooms.delete(room.id); for (const member of room.players) member.roomId = undefined; }
+      if(msg?.type==="ping"){cornerSend(player,{type:"pong",at:Date.now()});return;}
+      if(msg?.type==="cancel_search"){cornerLeave(player,"Qidiruv bekor qilindi");cornerSend(player,{type:"cancelled"});return;}
+      if(msg?.type==="move"){
+        const room=player.roomId?cornerRooms.get(player.roomId):undefined;
+        if(!room||!player.side){cornerSend(player,{type:"error",message:"O‘yin xonasi topilmadi"});return;}
+        if(room.turn!==player.side){cornerSend(player,{type:"error",message:"Hozir raqibning navbati"});return;}
+        const valid=(v:any):v is [number,number]=>Array.isArray(v)&&v.length===2&&v.every((n:any)=>Number.isInteger(n)&&n>=0&&n<8);
+        if(!valid(msg.from)||!valid(msg.to)){cornerSend(player,{type:"error",message:"Yurish koordinatasi noto‘g‘ri"});return;}
+        const from=msg.from as [number,number],to=msg.to as [number,number];
+        if(room.board[from[0]]![from[1]]!==player.side){cornerSend(player,{type:"error",message:"Tanlangan dona sizniki emas"});return;}
+        const applied=cornerApply(room.board,from,to);
+        if(!applied){cornerSend(player,{type:"error",message:"Bu katakka yurish taqiqlangan"});return;}
+        room.board=applied.board;
+        room.turn=player.side==="white"?"black":"white";
+        const winner=cornerWinner(room.board);
+        cornerBroadcast(room,{type:"state",board:room.board,turn:room.turn,lastMove:{from,to},winner});
+        if(winner){cornerBroadcast(room,{type:"game_over",result:"finished",winner,message:winner===player.side?"Siz g‘alaba qozondingiz!":"Raqib g‘alaba qozondi."});cornerClearRoom(room);}
+        else cornerArmTurn(room);
       }
-    })().catch((error) => { request.log.error({ error }, "BURCHAK websocket message failed"); if (player) cornerSend(player, { type: "error", message: "Server xatosi" }); });
+    })().catch(error=>{request.log.error({error},"BURCHAK websocket message failed");if(player)cornerSend(player,{type:"error",message:"Serverda xatolik yuz berdi"});});
   });
-  socket.on("close", () => { if (player) cornerRemovePlayer(player); });
+  socket.on("close",()=>{if(player)cornerLeave(player);});
+  socket.on("error",()=>{if(player)cornerLeave(player);});
 });
 
 app.get("/healthz", async () => ({
@@ -609,3 +669,7 @@ function parseAvatarPayload(
         : "jpg";
   return { ok: true, buffer, ext };
 }
+
+
+
+
