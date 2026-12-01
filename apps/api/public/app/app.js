@@ -539,7 +539,7 @@ async function loadLeaderboard(game = "karate") {
       mid.innerHTML = `<p class="u-name"></p><p class="u-meta"></p>`;
       const playerName = ratingPlayerName(row);
       mid.querySelector(".u-name").textContent = playerName;
-      mid.querySelector(".u-meta").textContent = "Eng yaxshi ball";
+      mid.querySelector(".u-meta").textContent = "";
 
       const pts = document.createElement("div");
       pts.className = "points";
@@ -556,7 +556,7 @@ async function loadLeaderboard(game = "karate") {
   } catch (err) {
     if (els.boardStatus) {
       els.boardStatus.textContent =
-        err instanceof Error ? err.message : "Reyting ochilmadi";
+        err instanceof Error ? err.message : "REYTING OCHILMADI";
       els.boardStatus.classList.add("error");
     }
   }
