@@ -1,323 +1,215 @@
-
-
-
 <!doctype html>
-<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#100020"><title>Burchak</title>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Burchak</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090d1c;color:#fff;font-family:Manrope,system-ui,sans-serif}body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}.app{height:100dvh;max-width:600px;margin:auto;display:flex;flex-direction:column;background:radial-gradient(ellipse at 50% 0,#40206a 0,transparent 38%),#090d1c}.hero{padding:16px 18px 18px;background:linear-gradient(120deg,#291447,#6726a0);border-radius:0 0 28px 28px}.top{display:flex;align-items:center;gap:12px}.back{border:1px solid #ffffff35;background:#ffffff18;color:white;border-radius:13px;width:44px;height:44px;font-size:23px}.title{font-weight:900;font-size:20px}.switch{display:flex;margin:16px auto 0;width:max-content;padding:4px;background:#ffffff22;border:1px solid #ffffff30;border-radius:30px}.switch button{border:0;border-radius:24px;padding:8px 17px;color:#fff;background:transparent;font-weight:800}.switch button.active{background:#ffffff35}.content{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:13px;padding:14px}.player{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:15px;background:#171d34;border:1px solid #ffffff17;font-size:13px;font-weight:800}.player small{color:#b7a7d4;font-size:10px}.board-wrap{width:min(100%, min(76vw, 42vh));align-self:center;padding:9px;border-radius:22px;background:#111a30;border:1px solid #ffffff25;box-shadow:0 12px 30px #0008}.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border-radius:13px;overflow:hidden}.cell{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;position:relative;display:grid;place-items:center;min-width:0;min-height:0;border:0;padding:0}.cell:nth-child(16n+1),.cell:nth-child(16n+3),.cell:nth-child(16n+5),.cell:nth-child(16n+7),.cell:nth-child(16n+10),.cell:nth-child(16n+12),.cell:nth-child(16n+14),.cell:nth-child(16n+16){background:#e9edf7}.cell:nth-child(16n+2),.cell:nth-child(16n+4),.cell:nth-child(16n+6),.cell:nth-child(16n+8),.cell:nth-child(16n+9),.cell:nth-child(16n+11),.cell:nth-child(16n+13),.cell:nth-child(16n+15){background:#6d86b1}.cell.selected{outline:3px solid #a77bff;outline-offset:-4px;z-index:1}.cell.legal:after{content:"";width:24%;height:24%;border-radius:50%;background:#ff9f27;box-shadow:0 0 0 3px #ff9f2733}.piece{width:82%;height:82%;border-radius:50%;animation:pieceIn .18s ease-out;box-shadow:inset -4px -6px 9px #0008,inset 3px 4px 7px #fff8,0 3px 5px #0009;pointer-events:none}.white{background:radial-gradient(circle at 32% 25%,#fff 0,#eeedf5 55%,#aaa8ba 100%);border:2px solid #a98aff}.black{background:radial-gradient(circle at 32% 25%,#657083 0,#262d3a 55%,#080b13 100%);border:1px solid #05070d}.bottom{display:flex;gap:10px;justify-content:space-between;align-items:center}.level{font-size:11px;color:#c9b5ff;background:#211b39;border:1px solid #8c70ce;border-radius:13px;padding:12px;font-weight:800}.new{border:0;border-radius:14px;padding:13px 17px;color:white;font-weight:900;background:linear-gradient(120deg,#8b3df1,#d326a7)}.status{text-align:center;padding:11px;border-radius:13px;background:#171d34;font-size:13px;font-weight:900}.search{position:fixed;inset:0;background:#080510e8;display:none;align-items:center;justify-content:center;padding:24px;text-align:center}.search.show{display:flex}.search-card{width:100%;max-width:360px;padding:25px;border:1px solid #ffffff2a;border-radius:22px;background:#1b1530}.pulse{width:58px;height:58px;border:4px solid #8d65d8;border-top-color:#fff;border-radius:50%;margin:0 auto 18px;animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@keyframes pieceIn{from{transform:scale(.72);opacity:.55}to{transform:scale(1);opacity:1}}.muted{color:#bdb1d2;font-size:12px;line-height:1.5}.cancel{margin-top:16px;border:1px solid #ffffff30;background:#ffffff10;color:#fff;border-radius:12px;padding:11px 20px;font-weight:800}
-</style></head><body><main class="app">
-<header class="hero"><div class="top"><button class="back" onclick="location.href='/app/#oyinlar'">‹</button><div class="title">Burchak</div></div><div class="switch"><button id="youBtn">ONLINE</button><button id="botBtn" class="active">BOT BILAN</button></div></header>
-<section class="content"><div class="player"><span><small>RAQIB</small><br><b id="opponent">Bot</b></span><span id="opponentState">Tayyor</span></div><div class="status" id="turn">Sizning navbatingiz</div><div class="board-wrap"><div class="board" id="board"></div></div><div class="player"><span><small>SIZ</small><br><b id="myName">O‘yinchi</b></span><span id="myState">Oq donalar</span></div><div class="bottom"><div class="level">Daraja 1/30 · Boshlovchi</div><button class="new" id="newGame">Yangi o‘yin</button></div></section>
-<div class="search" id="search"><div class="search-card"><div class="pulse"></div><h2>Online raqib qidirilmoqda</h2><p class="muted" id="searchText">Serverga ulanmoqda va raqib qidirilmoqda.</p><button class="cancel" id="cancelSearch">Yopish</button></div></div>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f4f5f7;color:#17191d;font-family:Arial,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.app{height:100dvh;max-width:560px;margin:auto;display:flex;flex-direction:column;padding:12px;gap:10px}
+header{display:flex;align-items:center;gap:12px}
+.back{width:38px;height:38px;border:1px solid #d7d9de;border-radius:8px;background:#fff;font-size:22px;color:#17191d}
+h1{font-size:20px;margin:0}
+.info{display:flex;justify-content:space-between;gap:8px;border:1px solid #dfe1e5;background:#fff;border-radius:8px;padding:10px 12px;font-size:13px}
+.info small{display:block;color:#737780;font-size:10px;margin-bottom:3px}
+.status{background:#fff;border:1px solid #dfe1e5;border-radius:8px;text-align:center;padding:10px;font-size:13px;font-weight:700;min-height:38px}
+.board-wrap{width:min(100%,min(78vw,52vh));align-self:center;padding:5px;background:#d7d9de;border-radius:5px}
+.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;overflow:hidden}
+.cell{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;border:0;border-radius:0;touch-action:manipulation}
+.cell:nth-child(16n+1),.cell:nth-child(16n+3),.cell:nth-child(16n+5),.cell:nth-child(16n+7),.cell:nth-child(16n+10),.cell:nth-child(16n+12),.cell:nth-child(16n+14),.cell:nth-child(16n+16){background:#f7f7f7}
+.cell:nth-child(16n+2),.cell:nth-child(16n+4),.cell:nth-child(16n+6),.cell:nth-child(16n+8),.cell:nth-child(16n+9),.cell:nth-child(16n+11),.cell:nth-child(16n+13),.cell:nth-child(16n+15){background:#c9cdd3}
+.cell.selected{outline:3px solid #f0c419;outline-offset:-3px;z-index:2}
+.cell.step::after,.cell.jump::after{content:"";width:22%;height:22%;border-radius:50%;position:absolute;pointer-events:none}
+.cell.step::after{background:#20a44b}
+.cell.jump::after{background:#ed8b20}
+.piece{width:78%;height:78%;border-radius:50%;pointer-events:none;box-shadow:inset 0 1px 2px #ffffffaa,0 1px 2px #0005}
+.piece.white{background:#fff;border:1px solid #777}
+.piece.black{background:#202329;border:1px solid #090a0c}
+.controls{display:flex;justify-content:center}
+button{font:inherit;cursor:pointer}
+.new{border:1px solid #bfc3ca;background:#fff;border-radius:8px;padding:11px 18px;font-weight:700}
+.legend{display:flex;justify-content:center;gap:18px;color:#555d67;font-size:11px}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dot.green{background:#20a44b}.dot.orange{background:#ed8b20}
+@media(min-height:700px){.board-wrap{width:min(100%,min(78vw,56vh))}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><button class="back" id="back" aria-label="Orqaga">‹</button><h1>Burchak</h1></header>
+<div class="info">
+  <span><small>BOT</small><b id="botColor">Rang aniqlanmoqda</b></span>
+  <span style="text-align:right"><small>O‘YINCHI</small><b id="playerColor">Rang aniqlanmoqda</b></span>
+</div>
+<div class="status" id="status" aria-live="polite">O‘yin boshlanmoqda</div>
+<div class="board-wrap"><div class="board" id="board" aria-label="8 ga 8 o'yin doskasi"></div></div>
+<div class="legend"><span><i class="dot green"></i>Oddiy yurish</span><span><i class="dot orange"></i>Sakrash</span></div>
+<div class="controls"><button class="new" id="newGame">Yangi o‘yin</button></div>
 </main>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script>
-"use strict";
-const boardEl = document.getElementById("board");
-const $ = (id) => document.getElementById(id);
-let board = [];
-let selected = null;
-let turn = "white";
-let mode = "bot";
-let busy = false;
-let ownSide = "white";
-let ws = null;
-let roomId = null;
-let searching = false;
-let heartbeatTimer = null;
-let jumpContinuation = false;
+<script type="module">
+import { createInitialBoard, randomSides, get_valid_moves, apply_move, check_winner, choose_bot_move } from "./game-logic.js";
 
-function initialBoard() {
-  const next = Array.from({ length: 8 }, () => Array(8).fill(null));
-  for (let r = 0; r < 3; r++) for (let c = 4; c < 8; c++) next[r][c] = "black";
-  for (let r = 5; r < 8; r++) for (let c = 0; c < 4; c++) next[r][c] = "white";
-  return next;
-}
-function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+const $ = id => document.getElementById(id);
+const boardEl = $("board");
+let board, sides, turn, selected = null, busy = false, gameOver = false;
+let moveMap = new Map();
 
-/* Ugolki: one-cell move, or jump over one adjacent piece to the empty cell
-   immediately beyond it. Only straight, diagonal, horizontal and vertical
-   jumps are legal; fractional coordinates are never evaluated. */
-function getMoves(sourceBoard, r, c, jumpsOnly = false) {
-  const result = [];
-  if (!inBounds(r, c) || !sourceBoard[r][c]) return result;
-  for (let dr = -1; dr <= 1; dr++) {
-    for (let dc = -1; dc <= 1; dc++) {
-      if (dr === 0 && dc === 0) continue;
-      const oneR = r + dr, oneC = c + dc;
-      const twoR = r + dr * 2, twoC = c + dc * 2;
-      if (!jumpsOnly && inBounds(oneR, oneC) && sourceBoard[oneR][oneC] === null) {
-        result.push([oneR, oneC]);
-      }
-      if (inBounds(twoR, twoC) && sourceBoard[oneR][oneC] !== null && sourceBoard[twoR][twoC] === null) {
-        result.push([twoR, twoC]);
-      }
-    }
+const colorName = color => color === "white" ? "Oq" : "Qora";
+const coord = ([r,c]) => `${String.fromCharCode(97+c)}${8-r}`;
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function setStatus(message) { $("status").textContent = message; }
+
+function refreshMoves() {
+  moveMap.clear();
+  if (!selected || turn !== sides.playerColor || busy || gameOver) return;
+  for (const move of get_valid_moves(board, selected)) {
+    moveMap.set(`${move.to[0]},${move.to[1]}`, move);
   }
-  return result;
 }
-function hasJumpFrom(sourceBoard, r, c) {
-  return getMoves(sourceBoard, r, c, true).length > 0;
-}
-function updateStatus(message) {
-  $("turn").textContent = message || (turn === ownSide ? "Sizning navbatingiz" : "Raqibning navbati");
-}
+
 function draw() {
-  boardEl.replaceChildren();
+  refreshMoves();
   const fragment = document.createDocumentFragment();
   for (let r = 0; r < 8; r++) {
     for (let c = 0; c < 8; c++) {
       const cell = document.createElement("button");
       cell.type = "button";
       cell.className = "cell";
-      cell.dataset.r = String(r);
-      cell.dataset.c = String(c);
-      cell.setAttribute("aria-label", `Qator ${r + 1}, ustun ${c + 1}`);
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      cell.setAttribute("aria-label", coord([r,c]));
       if (selected && selected[0] === r && selected[1] === c) cell.classList.add("selected");
-      if (selected && getMoves(board, selected[0], selected[1]).some(([mr, mc]) => mr === r && mc === c)) cell.classList.add("legal");
-      if (board[r][c]) {
+      const move = moveMap.get(`${r},${c}`);
+      if (move) cell.classList.add(move.type);
+      const owner = board[r][c];
+      if (owner) {
         const piece = document.createElement("span");
-        piece.className = `piece ${board[r][c]}`;
+        const color = owner === "player" ? sides.playerColor : sides.botColor;
+        piece.className = `piece ${color}`;
         cell.appendChild(piece);
       }
       fragment.appendChild(cell);
     }
   }
-  boardEl.appendChild(fragment);
+  boardEl.replaceChildren(fragment);
 }
-function send(payload) {
-  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
-}
-function finishLocalMove(from, to) {
-  const [r, c] = from, [nr, nc] = to;
-  const movingSide = board[r][c];
-  if (!movingSide) return false;
-  const wasJump = Math.max(Math.abs(nr - r), Math.abs(nc - c)) === 2;
-  board[nr][nc] = movingSide;
-  board[r][c] = null;
-  selected = null;
-  if (wasJump && hasJumpFrom(board, nr, nc)) {
-    selected = [nr, nc];
-    jumpContinuation = true;
+
+async function animatePath(from, path) {
+  let current = [...from];
+  for (const next of path) {
+    const owner = board[current[0]][current[1]];
+    board[next[0]][next[1]] = owner;
+    board[current[0]][current[1]] = null;
     draw();
-    updateStatus("Yana sakrash qilishingiz mumkin");
-    return true;
+    await sleep(250);
+    current = [...next];
   }
-  jumpContinuation = false;
-  turn = movingSide === "white" ? "black" : "white";
+}
+
+function endIfWon() {
+  const winner = check_winner(board);
+  if (!winner) return false;
+  gameOver = true;
+  selected = null;
   draw();
-  updateStatus();
+  setStatus(winner === "player" ? "Siz g‘alaba qozondingiz!" : "Bot g‘alaba qozondi!");
   return true;
 }
-function tap(r, c) {
-  if (busy || turn !== ownSide) return;
-  if (mode === "online" && !roomId) return;
 
+async function performPlayerMove(from, move) {
+  const result = apply_move(board, from, move.to);
+  if (!result.ok) { setStatus(result.error); return; }
+  busy = true;
+  selected = null;
+  moveMap.clear();
+  await animatePath(from, move.path);
+  busy = false;
+  if (endIfWon()) return;
+  turn = sides.botColor;
+  setStatus("Bot yurmoqda...");
+  draw();
+  await sleep(300);
+  await performBotMove();
+}
+
+async function performBotMove() {
+  if (gameOver) return;
+  busy = true;
+  const move = choose_bot_move(board);
+  if (!move) {
+    busy = false;
+    turn = sides.playerColor;
+    setStatus("Bot yurish topolmadi. Sizning navbatingiz.");
+    draw();
+    return;
+  }
+  await animatePath(move.from, move.path);
+  busy = false;
+  if (endIfWon()) return;
+  turn = sides.playerColor;
+  setStatus("Sizning navbatingiz");
+  draw();
+}
+
+function onCellClick(r,c) {
+  if (busy || gameOver || turn !== sides.playerColor) return;
+  const owner = board[r][c];
   if (selected) {
-    const legal = getMoves(board, selected[0], selected[1]);
-    const targetIsLegal = legal.some(([mr, mc]) => mr === r && mc === c);
-    if (targetIsLegal) {
+    const move = moveMap.get(`${r},${c}`);
+    if (move) {
       const from = [...selected];
-      const to = [r, c];
-      if (mode === "online") {
-        send({ type: "move", from, to });
-        selected = null;
-        draw();
-        return;
-      }
-      finishLocalMove(from, to);
-      if (turn === "black") {
-        busy = true;
-        window.setTimeout(() => { botMove(); busy = false; }, 350);
-      }
+      void performPlayerMove(from, move);
       return;
     }
-    if (jumpContinuation && r === selected[0] && c === selected[1]) return;
-    selected = null;
-    jumpContinuation = false;
   }
-
-  if (board[r][c] === ownSide) {
-    selected = [r, c];
+  if (owner === "player") {
+    selected = [r,c];
     draw();
     return;
   }
-  draw();
-}
-function botMove() {
-  if (mode !== "bot" || turn !== "black") return;
-  const candidates = [];
-  for (let r = 0; r < 8; r++) {
-    for (let c = 0; c < 8; c++) {
-      if (board[r][c] !== "black") continue;
-      for (const to of getMoves(board, r, c)) {
-        const [nr, nc] = to;
-        const jump = Math.max(Math.abs(nr - r), Math.abs(nc - c)) === 2;
-        const progress = (r - nr) + (c - nc) * 0.25;
-        candidates.push({ from: [r, c], to, score: progress + (jump ? 0.45 : 0) + Math.random() * 0.25 });
-      }
-    }
-  }
-  if (!candidates.length) {
-    turn = "white";
-    updateStatus("Bot yurish topolmadi. Sizning navbatingiz");
-    return;
-  }
-  candidates.sort((a, b) => b.score - a.score);
-  const chosen = candidates[0];
-  const [r, c] = chosen.from, [nr, nc] = chosen.to;
-  const jump = Math.max(Math.abs(nr - r), Math.abs(nc - c)) === 2;
-  board[nr][nc] = "black";
-  board[r][c] = null;
-  if (jump && hasJumpFrom(board, nr, nc)) {
-    draw();
-    window.setTimeout(() => {
-      if (mode === "bot" && turn === "black") botMove();
-    }, 220);
-    return;
-  }
-  turn = "white";
-  draw();
-  updateStatus();
-}
-function setup() {
-  board = initialBoard();
+  // Raqib donasi bosilsa tanlov o'zgarmaydi.
+  if (owner === "bot") return;
   selected = null;
-  turn = ownSide;
-  jumpContinuation = false;
+  draw();
+}
+
+function newGame() {
+  board = createInitialBoard();
+  sides = randomSides();
+  turn = sides.firstTurn;
+  selected = null;
   busy = false;
+  gameOver = false;
+  $("playerColor").textContent = `${colorName(sides.playerColor)} donalar`;
+  $("botColor").textContent = `${colorName(sides.botColor)} donalar`;
   draw();
-  updateStatus();
-}
-function closeSocket() {
-  if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
-  if (ws) { try { ws.close(); } catch (_) {} ws = null; }
-  roomId = null;
-  searching = false;
-}
-function startOnline() {
-  closeSocket();
-  mode = "online";
-  ownSide = "white";
-  selected = null;
-  jumpContinuation = false;
-  $("youBtn").classList.add("active");
-  $("botBtn").classList.remove("active");
-  $("search").classList.add("show");
-  $("searchText").textContent = "Telegram orqali serverga ulanmoqda...";
-  $("opponent").textContent = "Qidirilmoqda...";
-  $("opponentState").textContent = "Online";
-  updateStatus("Raqib qidirilmoqda...");
-  if (!window.Telegram || !window.Telegram.WebApp || !window.Telegram.WebApp.initData) {
-    $("searchText").textContent = "Online o‘yin Telegram bot ichidan ochilishi kerak.";
-    return;
+  if (turn === sides.playerColor) {
+    setStatus("Sizning navbatingiz");
+  } else {
+    setStatus("Oq birinchi yuradi. Bot yurmoqda...");
+    void (async () => { await sleep(300); await performBotMove(); })();
   }
-  const scheme = location.protocol === "https:" ? "wss:" : "ws:";
-  try {
-    ws = new WebSocket(`${scheme}//${location.host}/ws/corners`);
-  } catch (error) {
-    $("searchText").textContent = "WebSocket yaratilmadi. Sahifani yangilang.";
-    return;
-  }
-  ws.onopen = () => {
-    searching = true;
-    heartbeatTimer = setInterval(() => send({ type: "ping" }), 20000);
-    send({ type: "join", initData: window.Telegram.WebApp.initData });
-  };
-  ws.onmessage = (event) => {
-    let data;
-    try { data = JSON.parse(event.data); } catch (_) { return; }
-    if (data.type === "searching") {
-      $("searchText").textContent = "Raqib qidirilmoqda. Ikkinchi o‘yinchi ham Online rejimiga kirsin.";
-    } else if (data.type === "matched") {
-      roomId = data.roomId;
-      searching = false;
-      ownSide = data.side;
-      turn = data.turn;
-      board = data.board;
-      selected = null;
-      $("search").classList.remove("show");
-      $("opponent").textContent = data.opponent || "Raqib";
-      $("myName").textContent = data.you || $("myName").textContent;
-      $("opponentState").textContent = "Online";
-      $("myState").textContent = ownSide === "white" ? "Oq donalar" : "Qora donalar";
-      draw();
-      updateStatus();
-    } else if (data.type === "state") {
-      board = data.board;
-      turn = data.turn;
-      selected = null;
-      jumpContinuation = false;
-      draw();
-      if (data.winner) {
-        updateStatus(data.winner === ownSide ? "Siz g‘alaba qozondingiz!" : "Raqib g‘alaba qozondi!");
-        $("opponentState").textContent = "O‘yin tugadi";
-      } else updateStatus();
-    } else if (data.type === "opponent_left") {
-      roomId = null;
-      updateStatus("Raqib o‘yinni tark etdi");
-      $("opponentState").textContent = "Offline";
-    } else if (data.type === "error") {
-      $("searchText").textContent = data.message || "Server xatosi";
-      updateStatus(data.message || "Xatolik");
-    }
-  };
-  ws.onerror = () => {
-    $("searchText").textContent = "WebSocket ulanishida xatolik. Render deploy va server logini tekshiring.";
-    updateStatus("Online serverga ulanib bo‘lmadi");
-  };
-  ws.onclose = () => {
-    if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
-    if (searching) $("searchText").textContent = "Server bilan aloqa uzildi. Qayta urinib ko‘ring.";
-  };
 }
-boardEl.addEventListener("click", (event) => {
+
+boardEl.addEventListener("click", event => {
   const cell = event.target.closest(".cell");
-  if (!cell || !boardEl.contains(cell)) return;
-  tap(Number(cell.dataset.r), Number(cell.dataset.c));
+  if (!cell) return;
+  onCellClick(Number(cell.dataset.r), Number(cell.dataset.c));
 });
-$("newGame").addEventListener("click", () => {
-  if (mode === "online") {
-    $("search").classList.add("show");
-    startOnline();
-    return;
-  }
-  setup();
-});
-$("botBtn").addEventListener("click", () => {
-  closeSocket();
-  mode = "bot";
-  ownSide = "white";
-  $("botBtn").classList.add("active");
-  $("youBtn").classList.remove("active");
-  $("search").classList.remove("show");
-  $("opponent").textContent = "Bot";
-  $("opponentState").textContent = "Tayyor";
-  $("myState").textContent = "Oq donalar";
-  setup();
-});
-$("youBtn").addEventListener("click", startOnline);
-$("cancelSearch").addEventListener("click", () => {
-  send({ type: "cancel_search" });
-  closeSocket();
-  $("search").classList.remove("show");
-  $("opponent").textContent = "Raqib";
-  updateStatus("Online qidiruv bekor qilindi");
-});
-const params = new URLSearchParams(location.search);
+$("newGame").addEventListener("click", newGame);
+$("back").addEventListener("click", () => { location.href = "/app/#oyinlar"; });
+
 try {
-  const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg) {
-    tg.ready();
-    tg.expand();
-    const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
-    $("myName").textContent = (user && (user.first_name || user.username)) || "O‘yinchi";
-  }
-} catch (error) { console.error("Telegram WebApp init failed", error); }
-setup();
-if (params.get("mode") === "online") startOnline();
-</script></body></html>
-
-
-
-
+  const tg = window.Telegram?.WebApp;
+  if (tg) { tg.ready(); tg.expand(); }
+} catch (_) {}
+newGame();
+</script>
+</body>
+</html>
