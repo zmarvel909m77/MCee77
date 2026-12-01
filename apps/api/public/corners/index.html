@@ -1,6 +1,3 @@
-
-
-
 <!doctype html>
 <html lang="uz">
 <head>
@@ -20,7 +17,7 @@ h1{font-size:20px;margin:0}
 .info small{display:block;color:#737780;font-size:10px;margin-bottom:3px}
 .status{background:#fff;border:1px solid #dfe1e5;border-radius:8px;text-align:center;padding:10px;font-size:13px;font-weight:700;min-height:38px}
 .board-wrap{width:min(100%,min(78vw,52vh));align-self:center;padding:5px;background:#d7d9de;border-radius:5px}
-.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;overflow:hidden}
+.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;overflow:hidden}.board.perspective-black{transform:rotate(180deg)}
 .cell{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;border:0;border-radius:0;touch-action:manipulation}
 .cell:nth-child(16n+1),.cell:nth-child(16n+3),.cell:nth-child(16n+5),.cell:nth-child(16n+7),.cell:nth-child(16n+10),.cell:nth-child(16n+12),.cell:nth-child(16n+14),.cell:nth-child(16n+16){background:#f7f7f7}
 .cell:nth-child(16n+2),.cell:nth-child(16n+4),.cell:nth-child(16n+6),.cell:nth-child(16n+8),.cell:nth-child(16n+9),.cell:nth-child(16n+11),.cell:nth-child(16n+13),.cell:nth-child(16n+15){background:#c9cdd3}
@@ -148,7 +145,7 @@ function onCellClick(r,c){
 function newBotGame(){
  if(mode!=="bot")return;
  if(worker){worker.terminate();worker=null;}
- board=createInitialBoard();sides=randomSides();turn=sides.firstTurn===sides.playerColor?"player":"bot";selected=null;busy=false;gameOver=false;
+ board=createInitialBoard();boardEl.classList.remove("perspective-black");sides=randomSides();turn=sides.firstTurn===sides.playerColor?"player":"bot";selected=null;busy=false;gameOver=false;
  $("playerColor").textContent=`${colorName(sides.playerColor)} donalar`;
  $("botColor").textContent=`${colorName(sides.botColor)} donalar`;draw();
  if(turn==="player")setStatus("Sizning navbatingiz");
@@ -158,6 +155,9 @@ function wsUrl(){return `${location.protocol==="https:"?"wss":"ws"}://${location
 function onlineBoard(serverBoard){
  return serverBoard.map(row=>row.map(v=>v===null?null:v===sides.playerColor?"player":"bot"));
 }
+function setOnlineBoardPerspective(){
+ boardEl.classList.toggle("perspective-black",mode==="online"&&sides?.playerColor==="black");
+}
 function send(payload){
  if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(payload));
  else setStatus("Server bilan aloqa uzildi. Qayta urinib ko‘ring.");
@@ -165,7 +165,7 @@ function send(payload){
 function startOnline(){
  if(mode!=="online")return;
  leaveSocketOnly();roomId=null;searching=true;gameOver=false;busy=true;selected=null;
- board=createInitialBoard();sides={playerColor:"white",botColor:"black"};turn="player";draw();
+ board=createInitialBoard();boardEl.classList.remove("perspective-black");sides={playerColor:"white",botColor:"black"};turn="player";draw();
  setStatus("Raqib qidirilmoqda...");
  const status=$("status");status.innerHTML='Raqib qidirilmoqda... <span class="corner-spinner" aria-label="Yuklanmoqda"></span>';
  socket=new WebSocket(wsUrl());
@@ -174,28 +174,36 @@ function startOnline(){
   let msg;try{msg=JSON.parse(event.data);}catch{return;}
   if(msg.type==="error"){pendingMove=false;busy=false;draw();setStatus(msg.message||"Server xatosi");return;}
   if(msg.type==="pong"){lastPong=Date.now();return;}
-  if(msg.type==="searching"){searching=true;setStatus("Raqib qidirilmoqda...");return;}
+  if(msg.type==="searching"){
+   searching=true;setStatus("Raqib qidirilmoqda...");
+   if(searchTimer)clearTimeout(searchTimer);
+   searchTimer=setTimeout(()=>{
+    if(searching){send({type:"cancel_search"});searching=false;showSearchFailed();}
+   },31000);
+   return;
+  }
   if(msg.type==="search_timeout"){searching=false;busy=true;showSearchFailed();return;}
   if(msg.type==="cancelled"){searching=false;return;}
   if(msg.type==="matched"){
-   searching=false;busy=false;roomId=msg.roomId;sides={playerColor:msg.side,botColor:msg.side==="white"?"black":"white"};
-   board=onlineBoard(msg.board);turn=msg.turn===sides.playerColor?"player":"bot";
+   searching=false;if(searchTimer){clearTimeout(searchTimer);searchTimer=null;}
+   busy=false;roomId=msg.roomId;sides={playerColor:msg.side,botColor:msg.side==="white"?"black":"white"};
+   board=onlineBoard(msg.board);setOnlineBoardPerspective();turn=msg.turn===sides.playerColor?"player":"bot";
    $("playerColor").textContent=`Siz: ${colorName(sides.playerColor)}`;
    $("botColor").textContent=`Raqib: ${msg.opponent||"O‘yinchi"}`;
    $("newGame").textContent="O‘yinni tark etish";setStatus(turn==="player"?"Sizning navbatingiz": "Raqib yurmoqda");draw();return;
   }
   if(msg.type==="state"){
-   board=onlineBoard(msg.board);turn=msg.turn===sides.playerColor?"player":"bot";busy=false;pendingMove=false;selected=null;draw();
+   board=onlineBoard(msg.board);setOnlineBoardPerspective();turn=msg.turn===sides.playerColor?"player":"bot";busy=false;pendingMove=false;selected=null;draw();
    setStatus(turn==="player"?"Sizning navbatingiz":"Raqib yurmoqda");if(msg.winner)finish(msg.winner===sides.playerColor?"player":"bot",msg.winner===sides.playerColor?"Siz g‘alaba qozondingiz!":"Raqib g‘alaba qozondi!");return;
   }
   if(msg.type==="game_over"){finish(msg.result==="win"?"player":"bot",msg.message||"O‘yin tugadi");return;}
  }
  socket.onclose=()=>{if(searching){searching=false;showSearchFailed("Server bilan aloqa uzildi. Qayta urinib ko‘ring.");}else if(roomId&&!gameOver){finish("player","Raqib bilan aloqa uzildi. Siz g‘alaba qozondingiz.");}};
  socket.onerror=()=>{if(!roomId){searching=false;showSearchFailed("Serverga ulanib bo‘lmadi.");}};
- searchTimer=setTimeout(()=>{if(searching){send({type:"cancel_search"});searching=false;showSearchFailed();}},60000);
  lastPong=Date.now();if(pingTimer)clearInterval(pingTimer);pingTimer=setInterval(()=>{if(Date.now()-lastPong>25000){socket?.close();return;}send({type:"ping"});},10000);
 }
 function showSearchFailed(message="Ishtirokchi topilmadi"){
+ if(searchTimer){clearTimeout(searchTimer);searchTimer=null;}
  $("status").textContent=message;busy=true;
  $("newGame").textContent="Qayta urinish";$("newGame").style.display="";
  const cancel=$("cancelOnline");if(cancel)cancel.textContent="Orqaga";
@@ -225,7 +233,238 @@ if(mode==="online")startOnline();else newBotGame();
 </script>
 </body>
 </html>
-
-
-
-
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Burchak</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f4f5f7;color:#17191d;font-family:Arial,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.app{height:100dvh;max-width:560px;margin:auto;display:flex;flex-direction:column;padding:12px;gap:10px}
+header{display:flex;align-items:center;gap:12px}
+.back{width:38px;height:38px;border:1px solid #d7d9de;border-radius:8px;background:#fff;font-size:22px;color:#17191d}
+h1{font-size:20px;margin:0}
+.info{display:flex;justify-content:space-between;gap:8px;border:1px solid #dfe1e5;background:#fff;border-radius:8px;padding:10px 12px;font-size:13px}
+.info small{display:block;color:#737780;font-size:10px;margin-bottom:3px}
+.status{background:#fff;border:1px solid #dfe1e5;border-radius:8px;text-align:center;padding:10px;font-size:13px;font-weight:700;min-height:38px}
+.board-wrap{width:min(100%,min(78vw,52vh));align-self:center;padding:5px;background:#d7d9de;border-radius:5px}
+.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;overflow:hidden}.board.perspective-black{transform:rotate(180deg)}
+.cell{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;border:0;border-radius:0;touch-action:manipulation}
+.cell:nth-child(16n+1),.cell:nth-child(16n+3),.cell:nth-child(16n+5),.cell:nth-child(16n+7),.cell:nth-child(16n+10),.cell:nth-child(16n+12),.cell:nth-child(16n+14),.cell:nth-child(16n+16){background:#f7f7f7}
+.cell:nth-child(16n+2),.cell:nth-child(16n+4),.cell:nth-child(16n+6),.cell:nth-child(16n+8),.cell:nth-child(16n+9),.cell:nth-child(16n+11),.cell:nth-child(16n+13),.cell:nth-child(16n+15){background:#c9cdd3}
+.cell.selected{outline:3px solid #f0c419;outline-offset:-3px;z-index:2}
+.cell.step::after,.cell.jump::after{content:"";width:22%;height:22%;border-radius:50%;position:absolute;pointer-events:none}
+.cell.step::after{background:#20a44b}
+.cell.jump::after{background:#ed8b20}
+.piece{width:78%;height:78%;border-radius:50%;pointer-events:none;box-shadow:inset 0 1px 2px #ffffffaa,0 1px 2px #0005}
+.piece.white{background:#fff;border:1px solid #777}
+.piece.black{background:#202329;border:1px solid #090a0c}
+.controls{display:flex;justify-content:center}
+button{font:inherit;cursor:pointer}
+.new{border:1px solid #bfc3ca;background:#fff;border-radius:8px;padding:11px 18px;font-weight:700}
+.legend{display:flex;justify-content:center;gap:18px;color:#555d67;font-size:11px}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dot.green{background:#20a44b}.dot.orange{background:#ed8b20}
+@media(min-height:700px){.board-wrap{width:min(100%,min(78vw,56vh))}}
+.corner-spinner{display:inline-block;width:13px;height:13px;margin-left:7px;border:2px solid #d7d9de;border-top-color:#202329;border-radius:50%;vertical-align:middle;animation:cornerSpin .7s linear infinite}@keyframes cornerSpin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<main class="app">
+<header><button class="back" id="back" aria-label="Orqaga">‹</button><h1>Burchak</h1></header>
+<div class="info">
+  <span><small>BOT</small><b id="botColor">Rang aniqlanmoqda</b></span>
+  <span style="text-align:right"><small>O‘YINCHI</small><b id="playerColor">Rang aniqlanmoqda</b></span>
+</div>
+<div class="status" id="status" aria-live="polite">O‘yin boshlanmoqda</div>
+<div class="board-wrap"><div class="board" id="board" aria-label="8 ga 8 o'yin doskasi"></div></div>
+<div class="legend"><span><i class="dot green"></i>Oddiy yurish</span><span><i class="dot orange"></i>Sakrash</span></div>
+<div class="controls"><button class="new" id="newGame">Yangi o‘yin</button></div>
+</main>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script type="module">
+import { createInitialBoard, randomSides, get_valid_moves, apply_move, check_winner, choose_bot_move } from "./game-logic.js";
+const $ = id => document.getElementById(id);
+const boardEl=$("board"), params=new URLSearchParams(location.search);
+const mode=params.get("mode")==="online"?"online":"bot";
+const tg=window.Telegram?.WebApp;
+let board,sides,turn,selected=null,busy=false,gameOver=false,moveMap=new Map();
+let socket=null,searchTimer=null,pingTimer=null,searching=false,roomId=null,worker=null,lastPong=Date.now();
+let pendingMove=false;
+const colorName=c=>c==="white"?"Oq":"Qora";
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const setStatus=m=>{$("status").textContent=m;};
+const difficulty=()=>document.getElementById("botDifficulty")?.value||"hard";
+function addModeControls(){
+ const controls=document.querySelector(".controls");
+ if(mode==="bot"){
+   $("botColor").parentElement.querySelector("small").textContent="BOT";
+   const label=document.createElement("label"); label.textContent="Qiyinlik: ";
+   const select=document.createElement("select");select.id="botDifficulty";
+   select.style.cssText="border:1px solid #bfc3ca;background:#fff;border-radius:8px;padding:9px;margin-left:5px";
+   [["easy","Oson"],["medium","O‘rta"],["hard","Qiyin"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;select.append(o);});
+   label.append(select);controls.prepend(label);
+ }else{
+   $("botColor").parentElement.querySelector("small").textContent="RAQIB";
+   $("newGame").textContent="Qayta qidirish";
+   const cancel=document.createElement("button");cancel.className="new";cancel.id="cancelOnline";cancel.textContent="Orqaga";
+   controls.append(cancel);cancel.addEventListener("click",()=>leaveOnline(true));
+   $("newGame").addEventListener("click",()=>{if(gameOver||!searching)startOnline();});
+ }
+}
+function refreshMoves(){
+ moveMap.clear();
+ if(!selected||turn!=="player"||busy||gameOver)return;
+ for(const m of get_valid_moves(board,selected))moveMap.set(`${m.to[0]},${m.to[1]}`,m);
+}
+function draw(){
+ refreshMoves();const fragment=document.createDocumentFragment();
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const cell=document.createElement("button");cell.type="button";cell.className="cell";cell.dataset.r=r;cell.dataset.c=c;
+  cell.setAttribute("aria-label",`${String.fromCharCode(97+c)}${8-r}`);
+  if(selected&&selected[0]===r&&selected[1]===c)cell.classList.add("selected");
+  const m=moveMap.get(`${r},${c}`);if(m)cell.classList.add(m.type);
+  const owner=board[r][c];if(owner){const piece=document.createElement("span");piece.className=`piece ${owner==="player"?sides.playerColor:sides.botColor}`;cell.append(piece);}
+  fragment.append(cell);
+ }
+ boardEl.replaceChildren(fragment);
+}
+async function animatePath(from,path){
+ let cur=[...from];
+ for(const next of path){const owner=board[cur[0]][cur[1]];board[next[0]][next[1]]=owner;board[cur[0]][cur[1]]=null;draw();await sleep(130);cur=[...next];}
+}
+function finish(winner,message){
+ gameOver=true;busy=false;selected=null;draw();setStatus(message||(winner==="player"?"Siz g‘alaba qozondingiz!":"Raqib g‘alaba qozondi."));
+ if(searchTimer)clearTimeout(searchTimer);
+ if(mode==="online"){roomId=null;$("newGame").textContent="Qayta qidirish";}
+}
+async function doBotMove(){
+ if(gameOver||mode!=="bot")return;
+ busy=true;setStatus("Bot yurmoqda...");draw();
+ let move=null;
+ try{
+  if(window.Worker){if(!worker)worker=new Worker("./bot-worker.js",{type:"module"});
+   move=await new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(new Error("Bot hisoblash vaqti tugadi")),1000);
+    worker.onmessage=e=>{clearTimeout(timeout);e.data?.error?reject(new Error(e.data.error)):resolve(e.data?.move||null);};
+    worker.onerror=()=>{clearTimeout(timeout);reject(new Error("Bot ishchisi ishga tushmadi"));};
+    worker.postMessage({board,difficulty:difficulty()});
+   });
+  }else move=choose_bot_move(board,difficulty());
+ }catch(error){setStatus("Bot yurishini hisoblashda xato. Yangi o‘yin boshlang.");busy=false;draw();return;}
+ if(!move){busy=false;finish("player","Bot yurish topolmadi. Siz yutdingiz!");return;}
+ await animatePath(move.from,move.path);busy=false;
+ if(endIfWon())return;turn="player";setStatus("Sizning navbatingiz");draw();
+}
+function endIfWon(){
+ const winner=check_winner(board);if(!winner)return false;
+ finish(winner,winner==="player"?"Siz g‘alaba qozondingiz!":mode==="bot"?"Bot g‘alaba qozondi!":"Raqib g‘alaba qozondi!");return true;
+}
+async function botPlayerMove(from,move){
+ const result=apply_move(board,from,move.to);if(!result.ok){setStatus(result.error);return;}
+ busy=true;selected=null;await animatePath(from,move.path);busy=false;if(endIfWon())return;
+ turn="bot";await sleep(180);await doBotMove();
+}
+function onCellClick(r,c){
+ if(busy||gameOver||turn!=="player")return;
+ const owner=board[r][c];
+ if(selected){const move=moveMap.get(`${r},${c}`);if(move){const from=[...selected];selected=null;if(mode==="online")sendOnlineMove(from,move.to);else void botPlayerMove(from,move);return;}}
+ if(owner==="player"){selected=[r,c];draw();return;}
+ if(owner==="bot")return;selected=null;draw();
+}
+function newBotGame(){
+ if(mode!=="bot")return;
+ if(worker){worker.terminate();worker=null;}
+ board=createInitialBoard();boardEl.classList.remove("perspective-black");sides=randomSides();turn=sides.firstTurn===sides.playerColor?"player":"bot";selected=null;busy=false;gameOver=false;
+ $("playerColor").textContent=`${colorName(sides.playerColor)} donalar`;
+ $("botColor").textContent=`${colorName(sides.botColor)} donalar`;draw();
+ if(turn==="player")setStatus("Sizning navbatingiz");
+ else{setStatus("Bot yurmoqda...");void doBotMove();}
+}
+function wsUrl(){return `${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws/corners`;}
+function onlineBoard(serverBoard){
+ return serverBoard.map(row=>row.map(v=>v===null?null:v===sides.playerColor?"player":"bot"));
+}
+function setOnlineBoardPerspective(){
+ boardEl.classList.toggle("perspective-black",mode==="online"&&sides?.playerColor==="black");
+}
+function send(payload){
+ if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(payload));
+ else setStatus("Server bilan aloqa uzildi. Qayta urinib ko‘ring.");
+}
+function startOnline(){
+ if(mode!=="online")return;
+ leaveSocketOnly();roomId=null;searching=true;gameOver=false;busy=true;selected=null;
+ board=createInitialBoard();boardEl.classList.remove("perspective-black");sides={playerColor:"white",botColor:"black"};turn="player";draw();
+ setStatus("Raqib qidirilmoqda...");
+ const status=$("status");status.innerHTML='Raqib qidirilmoqda... <span class="corner-spinner" aria-label="Yuklanmoqda"></span>';
+ socket=new WebSocket(wsUrl());
+ socket.onopen=()=>{send({type:"join",initData:tg?.initData||""});};
+ socket.onmessage=event=>{
+  let msg;try{msg=JSON.parse(event.data);}catch{return;}
+  if(msg.type==="error"){pendingMove=false;busy=false;draw();setStatus(msg.message||"Server xatosi");return;}
+  if(msg.type==="pong"){lastPong=Date.now();return;}
+  if(msg.type==="searching"){
+   searching=true;setStatus("Raqib qidirilmoqda...");
+   if(searchTimer)clearTimeout(searchTimer);
+   searchTimer=setTimeout(()=>{
+    if(searching){send({type:"cancel_search"});searching=false;showSearchFailed();}
+   },31000);
+   return;
+  }
+  if(msg.type==="search_timeout"){searching=false;busy=true;showSearchFailed();return;}
+  if(msg.type==="cancelled"){searching=false;return;}
+  if(msg.type==="matched"){
+   searching=false;if(searchTimer){clearTimeout(searchTimer);searchTimer=null;}
+   busy=false;roomId=msg.roomId;sides={playerColor:msg.side,botColor:msg.side==="white"?"black":"white"};
+   board=onlineBoard(msg.board);setOnlineBoardPerspective();turn=msg.turn===sides.playerColor?"player":"bot";
+   $("playerColor").textContent=`Siz: ${colorName(sides.playerColor)}`;
+   $("botColor").textContent=`Raqib: ${msg.opponent||"O‘yinchi"}`;
+   $("newGame").textContent="O‘yinni tark etish";setStatus(turn==="player"?"Sizning navbatingiz": "Raqib yurmoqda");draw();return;
+  }
+  if(msg.type==="state"){
+   board=onlineBoard(msg.board);setOnlineBoardPerspective();turn=msg.turn===sides.playerColor?"player":"bot";busy=false;pendingMove=false;selected=null;draw();
+   setStatus(turn==="player"?"Sizning navbatingiz":"Raqib yurmoqda");if(msg.winner)finish(msg.winner===sides.playerColor?"player":"bot",msg.winner===sides.playerColor?"Siz g‘alaba qozondingiz!":"Raqib g‘alaba qozondi!");return;
+  }
+  if(msg.type==="game_over"){finish(msg.result==="win"?"player":"bot",msg.message||"O‘yin tugadi");return;}
+ }
+ socket.onclose=()=>{if(searching){searching=false;showSearchFailed("Server bilan aloqa uzildi. Qayta urinib ko‘ring.");}else if(roomId&&!gameOver){finish("player","Raqib bilan aloqa uzildi. Siz g‘alaba qozondingiz.");}};
+ socket.onerror=()=>{if(!roomId){searching=false;showSearchFailed("Serverga ulanib bo‘lmadi.");}};
+ lastPong=Date.now();if(pingTimer)clearInterval(pingTimer);pingTimer=setInterval(()=>{if(Date.now()-lastPong>25000){socket?.close();return;}send({type:"ping"});},10000);
+}
+function showSearchFailed(message="Ishtirokchi topilmadi"){
+ if(searchTimer){clearTimeout(searchTimer);searchTimer=null;}
+ $("status").textContent=message;busy=true;
+ $("newGame").textContent="Qayta urinish";$("newGame").style.display="";
+ const cancel=$("cancelOnline");if(cancel)cancel.textContent="Orqaga";
+}
+function sendOnlineMove(from,to){
+ if(!roomId||pendingMove)return;
+ pendingMove=true;busy=true;selected=null;draw();send({type:"move",from,to});
+}
+function leaveSocketOnly(){
+ if(searchTimer){clearTimeout(searchTimer);searchTimer=null;}
+ if(pingTimer){clearInterval(pingTimer);pingTimer=null;}
+ if(socket){try{if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:"cancel_search"}));socket.close();}catch{}socket=null;}
+}
+function leaveOnline(back){
+ if(mode!=="online")return;
+ send({type:"cancel_search"});searching=false;leaveSocketOnly();roomId=null;busy=true;
+ if(back)location.href="/app/#oyinlar";else startOnline();
+}
+boardEl.addEventListener("click",e=>{const cell=e.target.closest(".cell");if(cell)onCellClick(Number(cell.dataset.r),Number(cell.dataset.c));});
+$("newGame").addEventListener("click",()=>{if(mode==="bot")newBotGame();else if(roomId){leaveOnline(true);}else startOnline();});
+$("back").addEventListener("click",()=>mode==="online"&&searching?leaveOnline(true):location.href="/app/#oyinlar");
+window.addEventListener("pagehide",()=>{if(mode==="online"&&socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:"cancel_search"}));leaveSocketOnly();});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&mode==="online"&&socket?.readyState===WebSocket.OPEN)send({type:"ping"});});
+try{if(tg){tg.ready();tg.expand();}}catch{}
+addModeControls();
+if(mode==="online")startOnline();else newBotGame();
+</script>
+</body>
+</html>
