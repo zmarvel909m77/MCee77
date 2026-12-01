@@ -2,138 +2,6 @@
 
 
 
-MCee77-main (6)(1).zip
-File
-Burchak o’yini uchun. Men Telegram mini-app'da "Burchak" o'yinini qilyapman. Dizaynga tegma. Faqat quyidagi mantiqiy muammolarni tuzat.
-
-MUAMMO 1: Online rejim ishlamayapti
-- Online o'yin haqiqatan ishlashi kerak: ikki haqiqiy o'yinchi bir-biri bilan o'ynasin.
-- Server tomonda (WebSocket yoki shunga o'xshash real-time ulanish) navbat tizimi (matchmaking) bo'lsin: "Online" tanlagan o'yinchi navbatga qo'shiladi, boshqa o'yinchi topilganda ikkalasi bitta xonaga tushadi.
-- Har bir yurish serverda tekshirilsin (qoidaga mos yoki yo'q, navbat kimniki), keyin ikkinchi o'yinchiga yuborilsin.
-- Navbat tartibi, o'yin tugashi (g'olib aniqlash) va rakib chiqib ketganda holatni server boshqarsin.
-- Rakib o'yin davomida uzilib qolsa (yoki 30 soniya yurmasa), qolgan o'yinchiga g'alaba berilsin.
-- Telegram foydalanuvchisini tanish uchun Telegram initData serverda tekshirilsin.
-
-MUAMMO 2: Online avtomatik botga o'tib ketmasin
-- Online tanlangan bo'lsa, hech qanday holatda avtomatik botga o'tmasin. Bot faqat foydalanuvchi o'zi "Bot bilan o'ynash"ni tanlaganda ishlasin.
-- Online va bot rejimlarining kodi bir-biridan to'liq ajratilsin, bir rejimning xatosi ikkinchisiga o'tmasin.
-
-MUAMMO 3: Qidiruv holati
-- Online bosilganda "Raqib qidirilmoqda..." yozuvi va aylanuvchi indikator ko'rinsin.
-- 1 daqiqagacha raqib topilmasa, qidiruv to'xtasin va "Ishtirokchi topilmadi" degan yozuv chiqsin, pastida "Qayta urinish" va "Orqaga" tugmalari bo'lsin.
-- Qidiruv davomida "Orqaga" tugmasi doim ko'rinib tursin. Bosilganda foydalanuvchi navbatdan chiqarilsin (serverga ham xabar ketsin) va asosiy menyuga qaytsin.
-- Foydalanuvchi ilovani yopsa yoki ulanishi uzilsa, uni navbatdan avtomatik olib tashla, aks holda boshqa o'yinchi "arvoh" bilan juftlanib qoladi.
-- Bir foydalanuvchi bir vaqtda faqat bitta navbatda yoki bitta o'yinda bo'la olsin.
-
-MUAMMO 4: Bot mukammal o'ynashi kerak
-- Hozirgi bot zaif. Uni kuchli qil, g'alaba qozonishga harakat qilsin.
-- Minimax algoritmi alpha-beta kesish (alpha-beta pruning) bilan ishlatilsin, kamida 4-6 yurish chuqurlikda.
-- Zanjirli sakrashlarni (ketma-ket sakrash) to'liq hisobga olsin va eng uzun foydali zanjirni topsin.
-- Baholash funksiyasi (heuristic): donalarning nishon burchakka masofasi yig'indisi, burchakka kirgan donalar soni, ortda qolgan (sust) donalar uchun jarima, sakrash imkoniyatlari soni.
-- Raqibning yurishlarini to'sishga ham harakat qilsin, lekin o'zi burchakda qolib ketmasin (o'z uyidagi donani juda uzoq ushlab turmasin).
-- Bot yurishni hisoblashi 1 soniyadan oshmasin, kerak bo'lsa Web Worker ichida ishlasin, shunda interfeys qotib qolmasin.
-- Qiyinlik darajasi tanlovi (Oson / O'rta / Qiyin) qo'sh. "Qiyin" rejimda bot to'liq kuchi bilan o'ynasin.
-
-Qo'shimcha talablar:
-- Barcha holatlar (qidiruv, uzilish, tugash) uchun xato bo'lganda foydalanuvchiga tushunarli o'zbekcha yozuv chiqsin.
-- O'zgargan va yangi fayllarni to'liq kod bilan ber, qaysi faylga nima qo'shilganini qisqa yoz.
-- Oxirida o'zing tekshir: ikki brauzer oynasida ikkita o'yinchi sifatida online o'yin boshlanishi, qidiruvdan chiqish va 1 daqiqalik taymer ishlashi.
-…
-
-
-
-
-
-
-Loyiha ZIP arxivini ochib, mavjud server tuzilmasiga moslab Burchak o‘yinining kodlarini yangiladim.
-
-Kodlar tayyorlandi
-1. Tayyor fayllar
-To‘liq yangilangan loyiha
-
-MCee77 loyihasini yuklab olish
-
-Faqat o‘zgargan Burchak fayllari
-
-Burchak yangilangan fayllari ZIP
-
-2. O‘zgargan fayllar
-Fayl
-
-O‘zgarish
-
-apps/api/src/index.ts
-
-WebSocket, matchmaking, server nazorati
-
-apps/api/public/corners/index.html
-
-Online va BOT rejimlari
-
-apps/api/public/corners/game-logic.js
-
-Minimax, alpha-beta
-
-apps/api/public/corners/bot-worker.js
-
-Yangi Worker
-
-TXT ko‘rinishidagi to‘liq kodlar:
-
-index.ts.txt
-
-index.html.txt
-
-game-logic.js.txt
-
-bot-worker.js.txt
-
-3. Tekshiruv natijalari
-JavaScript sintaksisi
-
-O‘tdi
-BOT yurish qoidalari
-
-O‘tdi
-Worker fayli
-
-O‘tdi
-Server TypeScript sintaksisi
-
-O‘tdi
-BOT hisoblash vaqti
-
-852 ms
-Ikki brauzerda Online sinovi
-
-Bajarilmadi
-60 soniyalik real server taymeri
-
-Real sinov yo‘q
-API TypeScript to‘liq tekshiruvi ham yakunlanmadi. Muhitda ayrim npm kutubxonalari yetishmadi.
-
-4. Serverga joylashdan oldin
-TELEGRAM_BOT_TOKEN sozlangan bo‘lsin.
-
-WebSocket ulanishi serverda ochiq bo‘lsin.
-
-Matchmaking xotirada saqlangani uchun API bitta replica bilan ishlasin.
-
-Eslatma: Hozir kodlar tayyor va statik tekshiruvlardan o‘tgan. Ikki haqiqiy Telegram foydalanuvchisi bilan Online o‘yinning ishlashini hali tasdiqlaganim yo‘q. Buni server ishga tushirilgach, ikkita brauzerda tekshirish kerak.
-
-
-index.ts.txt
-Document
-
-index.html.txt
-Document
-
-game-logic.js.txt
-Document
-
-bot-worker.js.txt
-Document
-
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, existsSync, createReadStream } from "node:fs";
 import { resolve, dirname, extname, join } from "node:path";
@@ -225,6 +93,11 @@ await app.register(fastifyWebsocket);
 // BURCHAK real-time matchmaking. Single-process in-memory rooms.
 type CornerSide = "white" | "black";
 type CornerBoard = (CornerSide | null)[][];
+type CornerMove = {
+  to: [number, number];
+  path: [number, number][];
+  type: "step" | "jump";
+};
 type CornerSocket = { send: (data: string) => void; readyState: number; close?: () => void };
 type CornerPlayer = {
   socket: CornerSocket; telegramId: number; name: string;
@@ -253,32 +126,58 @@ const cornerSend = (player: CornerPlayer, payload: unknown) => {
 };
 const cornerBroadcast = (room: CornerRoom, payload: unknown) => room.players.forEach((p) => cornerSend(p, payload));
 const cornerInside = (r: number, c: number) => r >= 0 && r < 8 && c >= 0 && c < 8;
-const cornerMoves = (board: CornerBoard, from: [number, number], jumpsOnly = false): {to:[number,number];path:[number,number][];type:"step"|"jump"}[] => {
-  const [r,c] = from;
-  if (!cornerInside(r,c) || !board[r]![c]) return [];
-  const result: {to:[number,number];path:[number,number][];type:"step"|"jump"}[] = [];
-  const dirs: [number,number][] = [[-1,0],[1,0],[0,-1],[0,1]];
-  if (!jumpsOnly) for (const [dr,dc] of dirs) {
-    const nr=r+dr,nc=c+dc;
-    if (cornerInside(nr,nc) && board[nr]![nc] === null) result.push({to:[nr,nc],path:[[nr,nc]],type:"step"});
+const cornerMoves = (board: CornerBoard, from: [number, number]): CornerMove[] => {
+  const [r, c] = from;
+  if (!cornerInside(r, c) || !board[r]![c]) return [];
+
+  const result: CornerMove[] = [];
+  const dirs: [number, number][] = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+  for (const [dr, dc] of dirs) {
+    const nr = r + dr;
+    const nc = c + dc;
+    if (cornerInside(nr, nc) && board[nr]![nc] === null) {
+      result.push({ to: [nr, nc], path: [[nr, nc]], type: "step" });
+    }
   }
-  const work = board.map(row => row.slice());
+
+  const work = board.map((row) => row.slice());
   const visited = new Set([`${r},${c}`]);
-  const found = new Map<string,{to:[number,number];path:[number,number][];type:"jump"}>();
-  const explore = (cr:number,cc:number,path:[number,number][]) => {
-    for (const [dr,dc] of dirs) {
-      const mr=cr+dr,mc=cc+dc,tr=cr+2*dr,tc=cc+2*dc;
-      if (!cornerInside(mr,mc) || !cornerInside(tr,tc) || work[mr]![mc] === null || work[tr]![tc] !== null) continue;
-      const k=`${tr},${tc}`; if (visited.has(k)) continue;
-      work[cr]![cc]=null; work[tr]![tc]=board[r]![c]; visited.add(k);
-      const next=[...path,[tr,tc] as [number,number]];
-      const old=found.get(k); if (!old || next.length > old.path.length) found.set(k,{to:[tr,tc],path:next,type:"jump"});
-      explore(tr,tc,next);
-      visited.delete(k); work[tr]![tc]=null; work[cr]![cc]=board[r]![c];
+  const found = new Map<string, CornerMove>();
+
+  const explore = (cr: number, cc: number, path: [number, number][]) => {
+    for (const [dr, dc] of dirs) {
+      const mr = cr + dr;
+      const mc = cc + dc;
+      const tr = cr + 2 * dr;
+      const tc = cc + 2 * dc;
+      if (
+        !cornerInside(mr, mc) ||
+        !cornerInside(tr, tc) ||
+        work[mr]![mc] === null ||
+        work[tr]![tc] !== null
+      ) continue;
+
+      const key = `${tr},${tc}`;
+      if (visited.has(key)) continue;
+
+      work[cr]![cc] = null;
+      work[tr]![tc] = board[r]![c];
+      visited.add(key);
+      const nextPath = [...path, [tr, tc] as [number, number]];
+      const previous = found.get(key);
+      if (!previous || nextPath.length > previous.path.length) {
+        found.set(key, { to: [tr, tc], path: nextPath, type: "jump" });
+      }
+
+      explore(tr, tc, nextPath);
+      visited.delete(key);
+      work[tr]![tc] = null;
+      work[cr]![cc] = board[r]![c];
     }
   };
-  explore(r,c,[]);
-  return [...result,...found.values()];
+
+  explore(r, c, []);
+  return [...result, ...found.values()];
 };
 const cornerApply = (board:CornerBoard,from:[number,number],to:[number,number]) => {
   const move=cornerMoves(board,from).find(m=>m.to[0]===to[0]&&m.to[1]===to[1]);
