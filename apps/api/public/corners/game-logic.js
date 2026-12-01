@@ -1,5 +1,3 @@
-
-
 /**
  * BURCHAK (Halma / Ugolki 8x8) — sof o'yin mantiqi.
  * Koordinatalar: [row, col], row 0 yuqorida, col 0 chapda.
@@ -229,7 +227,3 @@ export function choose_bot_move(board,difficulty="hard") {
   }
   return {from:best.from,to:best.to,path:best.path,type:best.type};
 }
-
-
-
-
