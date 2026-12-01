@@ -2,15 +2,137 @@
 
 
 
+MCee77-main (6)(1).zip
+File
+Burchak o’yini uchun. Men Telegram mini-app'da "Burchak" o'yinini qilyapman. Dizaynga tegma. Faqat quyidagi mantiqiy muammolarni tuzat.
+
+MUAMMO 1: Online rejim ishlamayapti
+- Online o'yin haqiqatan ishlashi kerak: ikki haqiqiy o'yinchi bir-biri bilan o'ynasin.
+- Server tomonda (WebSocket yoki shunga o'xshash real-time ulanish) navbat tizimi (matchmaking) bo'lsin: "Online" tanlagan o'yinchi navbatga qo'shiladi, boshqa o'yinchi topilganda ikkalasi bitta xonaga tushadi.
+- Har bir yurish serverda tekshirilsin (qoidaga mos yoki yo'q, navbat kimniki), keyin ikkinchi o'yinchiga yuborilsin.
+- Navbat tartibi, o'yin tugashi (g'olib aniqlash) va rakib chiqib ketganda holatni server boshqarsin.
+- Rakib o'yin davomida uzilib qolsa (yoki 30 soniya yurmasa), qolgan o'yinchiga g'alaba berilsin.
+- Telegram foydalanuvchisini tanish uchun Telegram initData serverda tekshirilsin.
+
+MUAMMO 2: Online avtomatik botga o'tib ketmasin
+- Online tanlangan bo'lsa, hech qanday holatda avtomatik botga o'tmasin. Bot faqat foydalanuvchi o'zi "Bot bilan o'ynash"ni tanlaganda ishlasin.
+- Online va bot rejimlarining kodi bir-biridan to'liq ajratilsin, bir rejimning xatosi ikkinchisiga o'tmasin.
+
+MUAMMO 3: Qidiruv holati
+- Online bosilganda "Raqib qidirilmoqda..." yozuvi va aylanuvchi indikator ko'rinsin.
+- 1 daqiqagacha raqib topilmasa, qidiruv to'xtasin va "Ishtirokchi topilmadi" degan yozuv chiqsin, pastida "Qayta urinish" va "Orqaga" tugmalari bo'lsin.
+- Qidiruv davomida "Orqaga" tugmasi doim ko'rinib tursin. Bosilganda foydalanuvchi navbatdan chiqarilsin (serverga ham xabar ketsin) va asosiy menyuga qaytsin.
+- Foydalanuvchi ilovani yopsa yoki ulanishi uzilsa, uni navbatdan avtomatik olib tashla, aks holda boshqa o'yinchi "arvoh" bilan juftlanib qoladi.
+- Bir foydalanuvchi bir vaqtda faqat bitta navbatda yoki bitta o'yinda bo'la olsin.
+
+MUAMMO 4: Bot mukammal o'ynashi kerak
+- Hozirgi bot zaif. Uni kuchli qil, g'alaba qozonishga harakat qilsin.
+- Minimax algoritmi alpha-beta kesish (alpha-beta pruning) bilan ishlatilsin, kamida 4-6 yurish chuqurlikda.
+- Zanjirli sakrashlarni (ketma-ket sakrash) to'liq hisobga olsin va eng uzun foydali zanjirni topsin.
+- Baholash funksiyasi (heuristic): donalarning nishon burchakka masofasi yig'indisi, burchakka kirgan donalar soni, ortda qolgan (sust) donalar uchun jarima, sakrash imkoniyatlari soni.
+- Raqibning yurishlarini to'sishga ham harakat qilsin, lekin o'zi burchakda qolib ketmasin (o'z uyidagi donani juda uzoq ushlab turmasin).
+- Bot yurishni hisoblashi 1 soniyadan oshmasin, kerak bo'lsa Web Worker ichida ishlasin, shunda interfeys qotib qolmasin.
+- Qiyinlik darajasi tanlovi (Oson / O'rta / Qiyin) qo'sh. "Qiyin" rejimda bot to'liq kuchi bilan o'ynasin.
+
+Qo'shimcha talablar:
+- Barcha holatlar (qidiruv, uzilish, tugash) uchun xato bo'lganda foydalanuvchiga tushunarli o'zbekcha yozuv chiqsin.
+- O'zgargan va yangi fayllarni to'liq kod bilan ber, qaysi faylga nima qo'shilganini qisqa yoz.
+- Oxirida o'zing tekshir: ikki brauzer oynasida ikkita o'yinchi sifatida online o'yin boshlanishi, qidiruvdan chiqish va 1 daqiqalik taymer ishlashi.
+…
 
 
 
 
 
 
+Loyiha ZIP arxivini ochib, mavjud server tuzilmasiga moslab Burchak o‘yinining kodlarini yangiladim.
+
+Kodlar tayyorlandi
+1. Tayyor fayllar
+To‘liq yangilangan loyiha
+
+MCee77 loyihasini yuklab olish
+
+Faqat o‘zgargan Burchak fayllari
+
+Burchak yangilangan fayllari ZIP
+
+2. O‘zgargan fayllar
+Fayl
+
+O‘zgarish
+
+apps/api/src/index.ts
+
+WebSocket, matchmaking, server nazorati
+
+apps/api/public/corners/index.html
+
+Online va BOT rejimlari
+
+apps/api/public/corners/game-logic.js
+
+Minimax, alpha-beta
+
+apps/api/public/corners/bot-worker.js
+
+Yangi Worker
+
+TXT ko‘rinishidagi to‘liq kodlar:
+
+index.ts.txt
+
+index.html.txt
+
+game-logic.js.txt
+
+bot-worker.js.txt
+
+3. Tekshiruv natijalari
+JavaScript sintaksisi
+
+O‘tdi
+BOT yurish qoidalari
+
+O‘tdi
+Worker fayli
+
+O‘tdi
+Server TypeScript sintaksisi
+
+O‘tdi
+BOT hisoblash vaqti
+
+852 ms
+Ikki brauzerda Online sinovi
+
+Bajarilmadi
+60 soniyalik real server taymeri
+
+Real sinov yo‘q
+API TypeScript to‘liq tekshiruvi ham yakunlanmadi. Muhitda ayrim npm kutubxonalari yetishmadi.
+
+4. Serverga joylashdan oldin
+TELEGRAM_BOT_TOKEN sozlangan bo‘lsin.
+
+WebSocket ulanishi serverda ochiq bo‘lsin.
+
+Matchmaking xotirada saqlangani uchun API bitta replica bilan ishlasin.
+
+Eslatma: Hozir kodlar tayyor va statik tekshiruvlardan o‘tgan. Ikki haqiqiy Telegram foydalanuvchisi bilan Online o‘yinning ishlashini hali tasdiqlaganim yo‘q. Buni server ishga tushirilgach, ikkita brauzerda tekshirish kerak.
 
 
+index.ts.txt
+Document
 
+index.html.txt
+Document
+
+game-logic.js.txt
+Document
+
+bot-worker.js.txt
+Document
 
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, existsSync, createReadStream } from "node:fs";
