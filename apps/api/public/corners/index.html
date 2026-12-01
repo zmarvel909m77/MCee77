@@ -1,55 +1,125 @@
+
+
+
+
+
+
+
+
+
+
 <!doctype html>
 <html lang="uz">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#10172f">
 <title>Burchak</title>
 <style>
+:root{
+  color-scheme:dark;
+  --board-dark:#111a35;
+  --board-frame:#202b4d;
+  --cell-light:#e8edf7;
+  --cell-blue:#708bb5;
+  --purple:#a68aff;
+  --top-safe:calc(env(safe-area-inset-top,0px) + var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px) + 16vw);
+  --bottom-safe:calc(env(safe-area-inset-bottom,0px) + var(--tg-safe-area-inset-bottom,0px));
+}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#f4f5f7;color:#17191d;font-family:Arial,system-ui,sans-serif}
-body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-.app{height:100dvh;max-width:560px;margin:auto;display:flex;flex-direction:column;padding:12px;gap:10px}
-header{display:flex;align-items:center;gap:12px}
-.back{width:38px;height:38px;border:1px solid #d7d9de;border-radius:8px;background:#fff;font-size:22px;color:#17191d}
-h1{font-size:20px;margin:0}
-.info{display:flex;justify-content:space-between;gap:8px;border:1px solid #dfe1e5;background:#fff;border-radius:8px;padding:10px 12px;font-size:13px}
-.info small{display:block;color:#737780;font-size:10px;margin-bottom:3px}
-.status{background:#fff;border:1px solid #dfe1e5;border-radius:8px;text-align:center;padding:10px;font-size:13px;font-weight:700;min-height:38px}
-.board-wrap{width:min(100%,min(78vw,52vh));align-self:center;padding:5px;background:#d7d9de;border-radius:5px}
-.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;overflow:hidden}
-.cell{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:0;border:0;border-radius:0;touch-action:manipulation}
-.cell:nth-child(16n+1),.cell:nth-child(16n+3),.cell:nth-child(16n+5),.cell:nth-child(16n+7),.cell:nth-child(16n+10),.cell:nth-child(16n+12),.cell:nth-child(16n+14),.cell:nth-child(16n+16){background:#f7f7f7}
-.cell:nth-child(16n+2),.cell:nth-child(16n+4),.cell:nth-child(16n+6),.cell:nth-child(16n+8),.cell:nth-child(16n+9),.cell:nth-child(16n+11),.cell:nth-child(16n+13),.cell:nth-child(16n+15){background:#c9cdd3}
-.cell.selected{outline:3px solid #f0c419;outline-offset:-3px;z-index:2}
-.cell.step::after,.cell.jump::after{content:"";width:22%;height:22%;border-radius:50%;position:absolute;pointer-events:none}
-.cell.step::after{background:#20a44b}
-.cell.jump::after{background:#ed8b20}
-.piece{width:78%;height:78%;border-radius:50%;pointer-events:none;box-shadow:inset 0 1px 2px #ffffffaa,0 1px 2px #0005}
-.piece.white{background:#fff;border:1px solid #777}
-.piece.black{background:#202329;border:1px solid #090a0c}
-.controls{display:flex;justify-content:center}
-button{font:inherit;cursor:pointer}
-.new{border:1px solid #bfc3ca;background:#fff;border-radius:8px;padding:11px 18px;font-weight:700}
-.legend{display:flex;justify-content:center;gap:18px;color:#555d67;font-size:11px}
-.legend span{display:flex;align-items:center;gap:6px}
-.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
-.dot.green{background:#20a44b}.dot.orange{background:#ed8b20}
-@media(min-height:700px){.board-wrap{width:min(100%,min(78vw,56vh))}}
+html,body{
+  margin:0;width:100%;height:100%;overflow:hidden;
+  background:var(--board-dark);color:#fff;
+  font-family:Arial,system-ui,sans-serif;
+}
+body{
+  min-height:100dvh;
+  padding:var(--top-safe) 0 var(--bottom-safe);
+  -webkit-tap-highlight-color:transparent;
+}
+.app{
+  width:100%;height:100%;
+  min-height:0;
+  display:grid;place-items:center;
+  padding:0;
+}
+.board-wrap{
+  width:min(calc(100vw - 5vw),calc(100dvh - var(--top-safe) - var(--bottom-safe) - 5vw));
+  aspect-ratio:1/1;
+  padding:2.4%;
+  border-radius:6.2%;
+  background:linear-gradient(145deg,#26365f 0%,#111a35 70%);
+  border:.8vw solid #0b1228;
+  box-shadow:inset 0 0 0 .25vw #52658f,0 1.2vw 4vw #050a1c99;
+  overflow:hidden;
+}
+.board{
+  width:100%;height:100%;
+  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));
+  grid-template-rows:repeat(8,minmax(0,1fr));
+  overflow:hidden;border-radius:2.4%;
+}
+.cell{
+  position:relative;display:grid;place-items:center;
+  min-width:0;min-height:0;padding:0;border:0;border-radius:0;
+  appearance:none;touch-action:manipulation;background:var(--cell-light);
+}
+.cell:nth-child(16n+1),.cell:nth-child(16n+3),.cell:nth-child(16n+5),.cell:nth-child(16n+7),
+.cell:nth-child(16n+10),.cell:nth-child(16n+12),.cell:nth-child(16n+14),.cell:nth-child(16n+16){background:var(--cell-light)}
+.cell:nth-child(16n+2),.cell:nth-child(16n+4),.cell:nth-child(16n+6),.cell:nth-child(16n+8),
+.cell:nth-child(16n+9),.cell:nth-child(16n+11),.cell:nth-child(16n+13),.cell:nth-child(16n+15){background:var(--cell-blue)}
+.cell.selected{box-shadow:inset 0 0 0 .7vw #f3d34a;z-index:2}
+.cell.step::after,.cell.jump::after{
+  content:"";position:absolute;width:22%;height:22%;border-radius:50%;
+  pointer-events:none;z-index:3;
+}
+.cell.step::after{background:#22a653}
+.cell.jump::after{background:#f08b1d}
+.piece{
+  display:block;width:78%;height:78%;border-radius:50%;
+  pointer-events:none;position:relative;z-index:1;
+}
+.piece.black{
+  background:radial-gradient(circle at 36% 27%,#535967 0%,#252a36 43%,#111521 78%,#080c17 100%);
+  border:.25vw solid #070a14;
+  box-shadow:0 0 0 2px #7763c5,0 0 0 4px #a48aff66,inset 0 2px 4px #ffffff35,inset 0 -4px 7px #0009,0 2px 4px #10182b99;
+}
+.piece.white{
+  background:radial-gradient(circle at 34% 24%,#fff 0%,#f6f7fa 42%,#d9dde5 78%,#aeb5c2 100%);
+  border:.25vw solid #aeb4c0;
+  box-shadow:inset 0 2px 4px #fff, inset 0 -3px 6px #aab0bb88,0 2px 4px #27324a66;
+}
+.cell.last-bot::before{
+  content:"";position:absolute;inset:13%;border:.5vw dashed #a78bfa;
+  border-radius:27%;pointer-events:none;z-index:2;opacity:.9;
+}
+.cell.last-bot .piece{z-index:1}
+#result{
+  position:fixed;inset:var(--top-safe) 0 var(--bottom-safe);
+  display:none;align-items:center;justify-content:center;
+  padding:8vw;background:#080f25a8;z-index:10;
+}
+#result.visible{display:flex}
+#result button{
+  max-width:90%;border:1px solid #a68aff;border-radius:5vw;
+  padding:4vw 7vw;background:#17264a;color:#fff;
+  font-size:5vw;font-weight:700;
+  box-shadow:0 0 0 2px #a68aff33;
+}
+@media (orientation:landscape){
+  .board-wrap{width:min(calc(100vw - 5vw),calc(100dvh - var(--top-safe) - var(--bottom-safe) - 5vw))}
+}
 </style>
 </head>
 <body>
 <main class="app">
-<header><button class="back" id="back" aria-label="Orqaga">‹</button><h1>Burchak</h1></header>
-<div class="info">
-  <span><small>BOT</small><b id="botColor">Rang aniqlanmoqda</b></span>
-  <span style="text-align:right"><small>O‘YINCHI</small><b id="playerColor">Rang aniqlanmoqda</b></span>
-</div>
-<div class="status" id="status" aria-live="polite">O‘yin boshlanmoqda</div>
-<div class="board-wrap"><div class="board" id="board" aria-label="8 ga 8 o'yin doskasi"></div></div>
-<div class="legend"><span><i class="dot green"></i>Oddiy yurish</span><span><i class="dot orange"></i>Sakrash</span></div>
-<div class="controls"><button class="new" id="newGame">Yangi o‘yin</button></div>
+  <div class="board-wrap">
+    <div class="board" id="board" aria-label="8 ga 8 o'yin doskasi"></div>
+  </div>
 </main>
+<div id="result" aria-live="assertive">
+  <button id="resultAction" type="button"></button>
+</div>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script type="module">
 import { createInitialBoard, randomSides, get_valid_moves, apply_move, check_winner, choose_bot_move } from "./game-logic.js";
@@ -57,13 +127,11 @@ import { createInitialBoard, randomSides, get_valid_moves, apply_move, check_win
 const $ = id => document.getElementById(id);
 const boardEl = $("board");
 let board, sides, turn, selected = null, busy = false, gameOver = false;
+let lastBotMove = null;
 let moveMap = new Map();
 
-const colorName = color => color === "white" ? "Oq" : "Qora";
 const coord = ([r,c]) => `${String.fromCharCode(97+c)}${8-r}`;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-
-function setStatus(message) { $("status").textContent = message; }
 
 function refreshMoves() {
   moveMap.clear();
@@ -85,6 +153,7 @@ function draw() {
       cell.dataset.c = c;
       cell.setAttribute("aria-label", coord([r,c]));
       if (selected && selected[0] === r && selected[1] === c) cell.classList.add("selected");
+      if (lastBotMove && lastBotMove[0] === r && lastBotMove[1] === c) cell.classList.add("last-bot");
       const move = moveMap.get(`${r},${c}`);
       if (move) cell.classList.add(move.type);
       const owner = board[r][c];
@@ -116,15 +185,17 @@ function endIfWon() {
   const winner = check_winner(board);
   if (!winner) return false;
   gameOver = true;
+  busy = false;
   selected = null;
   draw();
-  setStatus(winner === "player" ? "Siz g‘alaba qozondingiz!" : "Bot g‘alaba qozondi!");
+  $("resultAction").textContent = winner === "player" ? "Siz yutdingiz" : "Bot yutdi";
+  $("result").classList.add("visible");
   return true;
 }
 
 async function performPlayerMove(from, move) {
   const result = apply_move(board, from, move.to);
-  if (!result.ok) { setStatus(result.error); return; }
+  if (!result.ok) return;
   busy = true;
   selected = null;
   moveMap.clear();
@@ -132,7 +203,6 @@ async function performPlayerMove(from, move) {
   busy = false;
   if (endIfWon()) return;
   turn = sides.botColor;
-  setStatus("Bot yurmoqda...");
   draw();
   await sleep(300);
   await performBotMove();
@@ -145,15 +215,14 @@ async function performBotMove() {
   if (!move) {
     busy = false;
     turn = sides.playerColor;
-    setStatus("Bot yurish topolmadi. Sizning navbatingiz.");
     draw();
     return;
   }
   await animatePath(move.from, move.path);
+  lastBotMove = [...move.path[move.path.length - 1]];
   busy = false;
   if (endIfWon()) return;
   turn = sides.playerColor;
-  setStatus("Sizning navbatingiz");
   draw();
 }
 
@@ -173,7 +242,6 @@ function onCellClick(r,c) {
     draw();
     return;
   }
-  // Raqib donasi bosilsa tanlov o'zgarmaydi.
   if (owner === "bot") return;
   selected = null;
   draw();
@@ -186,13 +254,10 @@ function newGame() {
   selected = null;
   busy = false;
   gameOver = false;
-  $("playerColor").textContent = `${colorName(sides.playerColor)} donalar`;
-  $("botColor").textContent = `${colorName(sides.botColor)} donalar`;
+  lastBotMove = null;
+  $("result").classList.remove("visible");
   draw();
-  if (turn === sides.playerColor) {
-    setStatus("Sizning navbatingiz");
-  } else {
-    setStatus("Oq birinchi yuradi. Bot yurmoqda...");
+  if (turn !== sides.playerColor) {
     void (async () => { await sleep(300); await performBotMove(); })();
   }
 }
@@ -202,8 +267,7 @@ boardEl.addEventListener("click", event => {
   if (!cell) return;
   onCellClick(Number(cell.dataset.r), Number(cell.dataset.c));
 });
-$("newGame").addEventListener("click", newGame);
-$("back").addEventListener("click", () => { location.href = "/app/#oyinlar"; });
+$("resultAction").addEventListener("click", newGame);
 
 try {
   const tg = window.Telegram?.WebApp;
@@ -213,3 +277,7 @@ newGame();
 </script>
 </body>
 </html>
+
+
+
+
