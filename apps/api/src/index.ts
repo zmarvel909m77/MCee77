@@ -2,9 +2,6 @@
 
 
 
-
-
-
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, existsSync, createReadStream } from "node:fs";
 import { resolve, dirname, extname, join } from "node:path";
@@ -114,7 +111,7 @@ const cornerQueue: CornerPlayer[] = [];
 const cornerRooms = new Map<string, CornerRoom>();
 const cornerPlayers = new Map<number, CornerPlayer>();
 let cornerRoomSequence = 0;
-const CORNER_QUEUE_MS = 60_000;
+const CORNER_QUEUE_MS = 30_000;
 const CORNER_TURN_MS = 30_000;
 const cornerInitialBoard = (): CornerBoard => {
   const board: CornerBoard = Array.from({ length: 8 }, () => Array(8).fill(null));
@@ -252,6 +249,7 @@ app.get("/ws/corners",{websocket:true},(socket,request)=>{
           cornerSend(player,{type:"searching",message:"Raqib qidirilmoqda..."});
           player.queueTimer=setTimeout(()=>{
             const i=cornerQueue.indexOf(player!); if(i>=0) cornerQueue.splice(i,1);
+            player!.queueTimer=undefined;
             if(cornerPlayers.get(player!.telegramId)===player) cornerPlayers.delete(player!.telegramId);
             cornerSend(player!,{type:"search_timeout",message:"Ishtirokchi topilmadi"});
           },CORNER_QUEUE_MS);
@@ -692,10 +690,6 @@ function parseAvatarPayload(
         : "jpg";
   return { ok: true, buffer, ext };
 }
-
-
-
-
 
 
 
