@@ -121,12 +121,11 @@ for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) BOT_TARGET.push([r, c]);
 for (let r = 5; r < 8; r++) for (let c = 4; c < 8; c++) PLAYER_TARGET.push([r, c]);
 
 function cornerFilled(board, cells, side) {
-  let hasSidePiece = false;
+  // Nishon burchakdagi 12 katakning har birida faqat shu tomon donasi turishi shart.
   for (const [r, c] of cells) {
-    if (board[r][c] === null) return false;
-    if (board[r][c] === side) hasSidePiece = true;
+    if (board[r][c] !== side) return false;
   }
-  return hasSidePiece;
+  return true;
 }
 
 /** G'olib: "player", "bot" yoki null. */
