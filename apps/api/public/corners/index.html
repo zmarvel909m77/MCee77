@@ -70,7 +70,7 @@ button{font:inherit;cursor:pointer}
   <div class="search-card">
     <div class="search-circle"><div class="search-spinner"></div><span>⇄</span></div>
     <h2 id="searchTitle">Raqib qidirilmoqda</h2>
-    <div class="search-rating">Reytingi yaqin o‘yinchilar: ±50</div>
+    <div class="search-rating">HOZIR ONLINE: <b id="onlineCount">0</b></div>
     <div class="search-time" id="searchTime">30s</div>
     <button class="search-cancel" id="searchCancel" type="button">Qidiruvni bekor qilish</button>
   </div>
@@ -86,6 +86,10 @@ const tg=window.Telegram?.WebApp;
 let board,sides,turn,selected=null,busy=false,gameOver=false,moveMap=new Map();
 let socket=null,searchTimer=null,pingTimer=null,searchCountdown=null,searching=false,roomId=null,worker=null,lastPong=Date.now();
 let pendingMove=false;
+document.addEventListener("presence:count", event => {
+  const onlineCount = document.getElementById("onlineCount");
+  if (onlineCount) onlineCount.textContent = String(event.detail.count);
+});
 const colorName=c=>c==="white"?"Oq":"Qora";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const setStatus=m=>{$("status").textContent=m;};
