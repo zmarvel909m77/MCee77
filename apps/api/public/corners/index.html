@@ -221,7 +221,7 @@ async function doBotMove(){
  try{
   if(window.Worker){if(!worker)worker=new Worker("./bot-worker.js",{type:"module"});
    move=await new Promise((resolve,reject)=>{
-    const timeout=setTimeout(()=>reject(new Error("Bot hisoblash vaqti tugadi")),4000);
+    const timeout=setTimeout(()=>reject(new Error("Bot hisoblash vaqti tugadi")),7000);
     worker.onmessage=e=>{clearTimeout(timeout);e.data?.error?reject(new Error(e.data.error)):resolve(e.data?.move||null);};
     worker.onerror=()=>{clearTimeout(timeout);reject(new Error("Bot ishchisi ishga tushmadi"));};
     worker.postMessage({board,difficulty:difficulty()});
