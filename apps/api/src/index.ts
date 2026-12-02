@@ -1,7 +1,6 @@
 
 
 
-
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, existsSync, createReadStream } from "node:fs";
 import { resolve, dirname, extname, join } from "node:path";
@@ -89,6 +88,113 @@ if (dbPersistence.warning) {
 
 const app = Fastify({ logger: true, bodyLimit: MAX_AVATAR_BYTES + 64_000 });
 await app.register(fastifyWebsocket);
+
+// MINI APP GLOBAL PRESENCE: distinct verified Telegram accounts currently connected.
+type PresenceSocket = { send: (data: string) => void; readyState: number };
+type PresenceSession = { socket: PresenceSocket; telegramId: number; lastSeen: number };
+const presenceSessions = new Map<number, Set<PresenceSession>>();
+const PRESENCE_TTL_MS = 45_000;
+const PRESENCE_SWEEP_MS = 5_000;
+let lastPresenceCount = -1;
+
+const getPresenceCount = (now = Date.now()) => {
+  let count = 0;
+  for (const [telegramId, sessions] of presenceSessions) {
+    let active = false;
+    for (const session of sessions) {
+      if (session.socket.readyState === 1 && now - session.lastSeen <= PRESENCE_TTL_MS) {
+        active = true;
+        break;
+      }
+    }
+    if (active) count++;
+    else presenceSessions.delete(telegramId);
+  }
+  return count;
+};
+
+const broadcastPresence = (force = false) => {
+  const now = Date.now();
+  const count = getPresenceCount(now);
+  if (!force && count === lastPresenceCount) return;
+  lastPresenceCount = count;
+  const payload = JSON.stringify({ type: "online_count", count, at: now });
+  for (const sessions of presenceSessions.values()) {
+    for (const session of sessions) {
+      if (session.socket.readyState === 1 && now - session.lastSeen <= PRESENCE_TTL_MS) {
+        try { session.socket.send(payload); } catch { /* disconnected socket */ }
+      }
+    }
+  }
+};
+
+const removePresenceSession = (session: PresenceSession) => {
+  const sessions = presenceSessions.get(session.telegramId);
+  if (!sessions) return;
+  sessions.delete(session);
+  if (sessions.size === 0) presenceSessions.delete(session.telegramId);
+  broadcastPresence(true);
+};
+
+app.get("/ws/presence", { websocket: true }, (socket, request) => {
+  let session: PresenceSession | null = null;
+  socket.on("message", (raw: unknown) => {
+    void (async () => {
+      let msg: any;
+      try { msg = JSON.parse(String(raw)); }
+      catch { socket.send(JSON.stringify({ type: "error", message: "Invalid message" })); return; }
+
+      if (!session) {
+        if (msg?.type !== "join" || typeof msg.initData !== "string" || !msg.initData.trim()) {
+          socket.send(JSON.stringify({ type: "error", message: "Telegram Mini App authentication required" }));
+          socket.close();
+          return;
+        }
+        const identity = resolveTelegramIdentity(
+          { initData: msg.initData },
+          { botToken, allowDevScoreSubmit: false, log: request.log },
+        );
+        if (!identity.ok) {
+          socket.send(JSON.stringify({ type: "error", message: "Telegram verification failed" }));
+          socket.close();
+          return;
+        }
+        session = { socket, telegramId: identity.telegramId, lastSeen: Date.now() };
+        let sessions = presenceSessions.get(identity.telegramId);
+        if (!sessions) { sessions = new Set<PresenceSession>(); presenceSessions.set(identity.telegramId, sessions); }
+        sessions.add(session);
+        broadcastPresence(true);
+        return;
+      }
+
+      if (msg?.type === "ping") {
+        session.lastSeen = Date.now();
+        const sessions = presenceSessions.get(session.telegramId);
+        if (!sessions) {
+          const restored = new Set<PresenceSession>([session]);
+          presenceSessions.set(session.telegramId, restored);
+          broadcastPresence(true);
+        } else if (!sessions.has(session)) {
+          sessions.add(session);
+          broadcastPresence(true);
+        }
+        try { socket.send(JSON.stringify({ type: "pong", at: session.lastSeen })); } catch { /* disconnected */ }
+      }
+    })().catch((error) => {
+      request.log.error({ error }, "Mini App presence websocket failed");
+      if (session) removePresenceSession(session);
+    });
+  });
+  socket.on("close", () => { if (session) removePresenceSession(session); });
+  socket.on("error", () => { if (session) removePresenceSession(session); });
+});
+
+const presenceSweep = setInterval(() => {
+  const before = lastPresenceCount;
+  const count = getPresenceCount();
+  if (count !== before) broadcastPresence(true);
+}, PRESENCE_SWEEP_MS);
+presenceSweep.unref();
 
 // BURCHAK real-time matchmaking. Single-process in-memory rooms.
 type CornerSide = "white" | "black";
@@ -289,6 +395,7 @@ app.get("/healthz", async () => ({
   service: "game-bot-api",
   miniApp: "/app/",
   cornersWebSocket: "/ws/corners",
+  miniAppOnline: getPresenceCount(),
   karate: "/karate/",
   cityStrike: "/karate/",
   botMode,
