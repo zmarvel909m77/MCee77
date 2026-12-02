@@ -108,7 +108,7 @@ function finish(winner,message){
 }
 async function doBotMove(){
  if(gameOver||mode!=="bot")return;
- busy=true;setStatus("Bot yurmoqda...");draw();
+ busy=true;setStatus("BOT yurmoqda...");draw();
  let move=null;
  try{
   if(window.Worker){if(!worker)worker=new Worker("./bot-worker.js",{type:"module"});
@@ -120,13 +120,13 @@ async function doBotMove(){
    });
   }else move=choose_bot_move(board,difficulty());
  }catch(error){setStatus("Bot yurishini hisoblashda xato. Yangi o‘yin boshlang.");busy=false;draw();return;}
- if(!move){busy=false;finish("player","Bot yurish topolmadi. Siz yutdingiz!");return;}
+ if(!move){busy=false;finish("player","BOT yurish topolmadi. Siz yutdingiz!");return;}
  await animatePath(move.from,move.path);busy=false;
  if(endIfWon())return;turn="player";setStatus("Sizning navbatingiz");draw();
 }
 function endIfWon(){
  const winner=check_winner(board);if(!winner)return false;
- finish(winner,winner==="player"?"Siz g‘alaba qozondingiz!":mode==="bot"?"Bot g‘alaba qozondi!":"Raqib g‘alaba qozondi!");return true;
+ finish(winner,winner==="player"?"Siz g‘alaba qozondingiz!":mode==="bot"?"BOT g‘alaba qozondi!":"Raqib g‘alaba qozondi!");return true;
 }
 async function botPlayerMove(from,move){
  const result=apply_move(board,from,move.to);if(!result.ok){setStatus(result.error);return;}
