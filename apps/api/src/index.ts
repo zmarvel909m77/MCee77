@@ -118,7 +118,7 @@ const broadcastPresence = (force = false) => {
   const count = getPresenceCount(now);
   if (!force && count === lastPresenceCount) return;
   lastPresenceCount = count;
-  const payload = JSON.stringify({ type: "online_count", count, at: now });
+  const payload = JSON.stringify({ type: "presence_count", count, at: now });
   for (const sessions of presenceSessions.values()) {
     for (const session of sessions) {
       if (session.socket.readyState === 1 && now - session.lastSeen <= PRESENCE_TTL_MS) {
@@ -389,6 +389,8 @@ app.get("/ws/corners",{websocket:true},(socket,request)=>{
   socket.on("close",()=>{if(player)cornerLeave(player);});
   socket.on("error",()=>{if(player)cornerLeave(player);});
 });
+
+
 
 app.get("/healthz", async () => ({
   ok: true,
