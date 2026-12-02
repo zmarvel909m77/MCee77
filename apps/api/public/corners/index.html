@@ -1,3 +1,14 @@
+
+
+
+
+
+
+
+
+
+
+
 <!doctype html>
 <html lang="uz">
 <head>
@@ -37,6 +48,19 @@ button{font:inherit;cursor:pointer}
 .dot.green{background:#20b66a}.dot.orange{background:#f39b35}
 @media(max-width:380px){.app{padding:7px;gap:7px}.info{padding:8px}.new{padding:8px 10px;font-size:12px}.board-wrap{padding:8px;border-radius:23px}.board{border-radius:15px}}
 .corner-spinner{display:inline-block;width:13px;height:13px;margin-left:7px;border:2px solid #71809f;border-top-color:#fff;border-radius:50%;vertical-align:middle;animation:cornerSpin .7s linear infinite}@keyframes cornerSpin{to{transform:rotate(360deg)}}
+
+/* Online raqib qidiruv oynasi */
+.search-overlay{display:none;position:fixed;inset:0;z-index:99999;align-items:center;justify-content:center;padding:20px;background:#050918cc;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.search-overlay.active{display:flex}
+.search-card{width:100%;max-width:380px;padding:30px 20px;text-align:center;border:1px solid #303b60;border-radius:28px;background:#141c38;box-shadow:0 15px 50px #0009}
+.search-circle{width:130px;height:130px;margin:0 auto 25px;border:5px solid #252e50;border-radius:50%;display:grid;place-items:center;position:relative;color:#a58bff;font-size:48px}
+.search-spinner{position:absolute;inset:-5px;border:5px solid transparent;border-top-color:#a58bff;border-radius:50%;animation:searchSpin 1.2s linear infinite}
+@keyframes searchSpin{to{transform:rotate(360deg)}}
+.search-card h2{font-size:25px;margin:0 0 18px;color:#f3f6fc}
+.search-rating{padding:12px;border-radius:15px;background:#252e50;color:#a99aff;font-size:17px;font-weight:700}
+.search-time{margin:22px 0;font-size:48px;font-weight:800;color:#f3f6fc}
+.search-cancel{width:100%;padding:13px;border:1px solid #465780;border-radius:13px;background:#25375e;color:white;font-weight:700}
+.search-cancel:active{transform:scale(.98)}
 </style>
 </head>
 <body>
@@ -51,6 +75,17 @@ button{font:inherit;cursor:pointer}
 <div class="legend"><span><i class="dot green"></i>Oddiy yurish</span><span><i class="dot orange"></i>Sakrash</span></div>
 <div class="controls"><button class="new" id="newGame">Yangi o‘yin</button></div>
 </main>
+
+<div class="search-overlay" id="searchOverlay" aria-live="polite">
+  <div class="search-card">
+    <div class="search-circle"><div class="search-spinner"></div><span>⇄</span></div>
+    <h2 id="searchTitle">Raqib qidirilmoqda</h2>
+    <div class="search-rating">Reytingi yaqin o‘yinchilar: ±50</div>
+    <div class="search-time" id="searchTime">30s</div>
+    <button class="search-cancel" id="searchCancel" type="button">Qidiruvni bekor qilish</button>
+  </div>
+</div>
+
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script type="module">
 import { createInitialBoard, randomSides, get_valid_moves, apply_move, check_winner, choose_bot_move } from "./game-logic.js";
@@ -59,25 +94,43 @@ const boardEl=$("board"), params=new URLSearchParams(location.search);
 const mode=params.get("mode")==="online"?"online":"bot";
 const tg=window.Telegram?.WebApp;
 let board,sides,turn,selected=null,busy=false,gameOver=false,moveMap=new Map();
-let socket=null,searchTimer=null,pingTimer=null,searching=false,roomId=null,worker=null,lastPong=Date.now();
+let socket=null,searchTimer=null,pingTimer=null,searchCountdown=null,searching=false,roomId=null,worker=null,lastPong=Date.now();
 let pendingMove=false;
 const colorName=c=>c==="white"?"Oq":"Qora";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const setStatus=m=>{$("status").textContent=m;};
 const difficulty=()=>"hard";
+
+function showSearchOverlay(){
+ let remaining=30;
+ $("searchTitle").textContent="Raqib qidirilmoqda";
+ $("searchTime").textContent="30s";
+ $("searchOverlay").classList.add("active");
+ if(searchCountdown)clearInterval(searchCountdown);
+ searchCountdown=setInterval(()=>{
+  remaining--;
+  $("searchTime").textContent=remaining+"s";
+  if(remaining<=0){
+   clearInterval(searchCountdown);searchCountdown=null;
+   if(searching){send({type:"cancel_search"});searching=false;showSearchFailed();}
+  }
+ },1000);
+}
+function hideSearchOverlay(){
+ $("searchOverlay").classList.remove("active");
+ if(searchCountdown){clearInterval(searchCountdown);searchCountdown=null;}
+}
 function addModeControls(){
  const controls=document.querySelector(".controls");
- if(mode==="bot"){
-   $("botColor").parentElement.querySelector("small").textContent="BOT";
- }else{
-   $("botColor").parentElement.querySelector("small").textContent="RAQIB";
-   $("newGame").textContent="Qayta qidirish";
-   const cancel=document.createElement("button");cancel.className="new";cancel.id="cancelOnline";cancel.textContent="Orqaga";
-   controls.append(cancel);cancel.addEventListener("click",()=>leaveOnline(true));
+ if(mode==="bot"){$("botColor").parentElement.querySelector("small").textContent="BOT";}
+ else{
+  $("botColor").parentElement.querySelector("small").textContent="RAQIB";
+  $("newGame").textContent="Qayta qidirish";
+  const cancel=document.createElement("button");cancel.className="new";cancel.id="cancelOnline";cancel.textContent="Orqaga";
+  controls.append(cancel);cancel.addEventListener("click",()=>leaveOnline(true));
  }
- // Keep game actions in the header so they are always visible and do not cover the board.
  const actions=$("headerActions");
- while(controls.firstChild) actions.append(controls.firstChild);
+ while(controls.firstChild)actions.append(controls.firstChild);
  controls.remove();
 }
 function refreshMoves(){
@@ -150,60 +203,47 @@ function newBotGame(){
  else{setStatus("Bot yurmoqda...");void doBotMove();}
 }
 function wsUrl(){return `${location.protocol==="https:"?"wss":"ws"}://${location.host}/ws/corners`;}
-function onlineBoard(serverBoard){
- return serverBoard.map(row=>row.map(v=>v===null?null:v===sides.playerColor?"player":"bot"));
-}
-function setOnlineBoardPerspective(){
- boardEl.classList.toggle("perspective-black",mode==="online"&&sides?.playerColor==="black");
-}
+function onlineBoard(serverBoard){return serverBoard.map(row=>row.map(v=>v===null?null:v===sides.playerColor?"player":"bot"));}
+function setOnlineBoardPerspective(){boardEl.classList.toggle("perspective-black",mode==="online"&&sides?.playerColor==="black");}
 function send(payload){
  if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify(payload));
  else setStatus("Server bilan aloqa uzildi. Qayta urinib ko‘ring.");
 }
 function startOnline(){
  if(mode!=="online")return;
- leaveSocketOnly();roomId=null;searching=true;gameOver=false;busy=true;selected=null;
+ hideSearchOverlay();leaveSocketOnly();roomId=null;searching=true;gameOver=false;busy=true;selected=null;
  board=createInitialBoard();boardEl.classList.remove("perspective-black");sides={playerColor:"white",botColor:"black"};turn="player";draw();
- setStatus("Raqib qidirilmoqda...");
- const status=$("status");status.innerHTML='Raqib qidirilmoqda... <span class="corner-spinner" aria-label="Yuklanmoqda"></span>';
+ setStatus("Raqib qidirilmoqda...");showSearchOverlay();
  socket=new WebSocket(wsUrl());
  socket.onopen=()=>{send({type:"join",initData:tg?.initData||""});};
  socket.onmessage=event=>{
   let msg;try{msg=JSON.parse(event.data);}catch{return;}
-  if(msg.type==="error"){pendingMove=false;busy=false;draw();setStatus(msg.message||"Server xatosi");return;}
+  if(msg.type==="error"){pendingMove=false;busy=false;searching=false;hideSearchOverlay();draw();setStatus(msg.message||"Server xatosi");return;}
   if(msg.type==="pong"){lastPong=Date.now();return;}
-  if(msg.type==="searching"){
-   searching=true;setStatus("Raqib qidirilmoqda...");
-   if(searchTimer)clearTimeout(searchTimer);
-   searchTimer=setTimeout(()=>{
-    if(searching){send({type:"cancel_search"});searching=false;showSearchFailed();}
-   },31000);
-   return;
-  }
-  if(msg.type==="search_timeout"){searching=false;busy=true;showSearchFailed();return;}
+  if(msg.type==="searching"){searching=true;setStatus("Raqib qidirilmoqda...");return;}
+  if(msg.type==="search_timeout"){searching=false;busy=true;hideSearchOverlay();showSearchFailed();return;}
   if(msg.type==="cancelled"){searching=false;return;}
   if(msg.type==="matched"){
-   searching=false;if(searchTimer){clearTimeout(searchTimer);searchTimer=null;}
+   searching=false;hideSearchOverlay();if(searchTimer){clearTimeout(searchTimer);searchTimer=null;}
    busy=false;roomId=msg.roomId;sides={playerColor:msg.side,botColor:msg.side==="white"?"black":"white"};
    board=onlineBoard(msg.board);setOnlineBoardPerspective();turn=msg.turn===sides.playerColor?"player":"bot";
    $("playerColor").textContent=`Siz: ${colorName(sides.playerColor)}`;
    $("botColor").textContent=`Raqib: ${msg.opponent||"O‘yinchi"}`;
-   $("newGame").textContent="O‘yinni tark etish";setStatus(turn==="player"?"Sizning navbatingiz": "Raqib yurmoqda");draw();return;
+   $("newGame").textContent="O‘yinni tark etish";setStatus(turn==="player"?"Sizning navbatingiz":"Raqib yurmoqda");draw();return;
   }
   if(msg.type==="state"){
    board=onlineBoard(msg.board);setOnlineBoardPerspective();turn=msg.turn===sides.playerColor?"player":"bot";busy=false;pendingMove=false;selected=null;draw();
    setStatus(turn==="player"?"Sizning navbatingiz":"Raqib yurmoqda");if(msg.winner)finish(msg.winner===sides.playerColor?"player":"bot",msg.winner===sides.playerColor?"Siz g‘alaba qozondingiz!":"Raqib g‘alaba qozondi!");return;
   }
   if(msg.type==="game_over"){finish(msg.result==="win"?"player":"bot",msg.message||"O‘yin tugadi");return;}
- }
- socket.onclose=()=>{if(searching){searching=false;showSearchFailed("Server bilan aloqa uzildi. Qayta urinib ko‘ring.");}else if(roomId&&!gameOver){finish("player","Raqib bilan aloqa uzildi. Siz g‘alaba qozondingiz.");}};
- socket.onerror=()=>{if(!roomId){searching=false;showSearchFailed("Serverga ulanib bo‘lmadi.");}};
+ };
+ socket.onclose=()=>{if(searching){searching=false;hideSearchOverlay();showSearchFailed("Server bilan aloqa uzildi. Qayta urinib ko‘ring.");}else if(roomId&&!gameOver){finish("player","Raqib bilan aloqa uzildi. Siz g‘alaba qozondingiz.");}};
+ socket.onerror=()=>{if(!roomId){searching=false;hideSearchOverlay();showSearchFailed("Serverga ulanib bo‘lmadi.");}};
  lastPong=Date.now();if(pingTimer)clearInterval(pingTimer);pingTimer=setInterval(()=>{if(Date.now()-lastPong>25000){socket?.close();return;}send({type:"ping"});},10000);
 }
 function showSearchFailed(message="Ishtirokchi topilmadi"){
- if(searchTimer){clearTimeout(searchTimer);searchTimer=null;}
- $("status").textContent=message;busy=true;
- $("newGame").textContent="Qayta urinish";$("newGame").style.display="";
+ hideSearchOverlay();if(searchTimer){clearTimeout(searchTimer);searchTimer=null;}
+ $("status").textContent=message;busy=true;$("newGame").textContent="Qayta urinish";$("newGame").style.display="";
  const cancel=$("cancelOnline");if(cancel)cancel.textContent="Orqaga";
 }
 function sendOnlineMove(from,to){
@@ -217,13 +257,14 @@ function leaveSocketOnly(){
 }
 function leaveOnline(back){
  if(mode!=="online")return;
- send({type:"cancel_search"});searching=false;leaveSocketOnly();roomId=null;busy=true;
+ hideSearchOverlay();send({type:"cancel_search"});searching=false;leaveSocketOnly();roomId=null;busy=true;
  if(back)location.href="/app/#oyinlar";else startOnline();
 }
 boardEl.addEventListener("click",e=>{const cell=e.target.closest(".cell");if(cell)onCellClick(Number(cell.dataset.r),Number(cell.dataset.c));});
 $("newGame").addEventListener("click",()=>{if(mode==="bot")newBotGame();else if(roomId){leaveOnline(true);}else startOnline();});
 $("back").addEventListener("click",()=>mode==="online"&&searching?leaveOnline(true):location.href="/app/#oyinlar");
-window.addEventListener("pagehide",()=>{if(mode==="online"&&socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:"cancel_search"}));leaveSocketOnly();});
+$("searchCancel").addEventListener("click",()=>leaveOnline(true));
+window.addEventListener("pagehide",()=>{if(mode==="online"&&socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:"cancel_search"}));hideSearchOverlay();leaveSocketOnly();});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&mode==="online"&&socket?.readyState===WebSocket.OPEN)send({type:"ping"});});
 try{if(tg){tg.ready();tg.expand();}}catch{}
 addModeControls();
@@ -231,3 +272,7 @@ if(mode==="online")startOnline();else newBotGame();
 </script>
 </body>
 </html>
+
+
+
+
