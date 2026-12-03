@@ -3,14 +3,6 @@
 <!DOCTYPE html>
 <html lang="uz">
 <head>
-<script>
-(function(){
-  if (/Android/i.test(navigator.userAgent || "")) {
-    document.documentElement.classList.add("platform-android");
-  }
-})();
-</script>
-
   <meta charset="UTF-8" />
   <meta
     name="viewport"
@@ -437,7 +429,8 @@
     @media(max-width:380px){.online-game-card{min-height:150px;padding:14px;gap:12px}.online-game-art{width:90px;height:90px;flex-basis:90px}.online-game-art img{width:80px;height:80px}.online-game-copy strong{font-size:21px}}
 
 </style>
-  <link rel="stylesheet" href="./platform-parity.css" />
+  <script src="/platform-parity.js"></script>
+  <link rel="stylesheet" href="/platform-parity.css">
 </head>
 
 <body>
