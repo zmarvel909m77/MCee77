@@ -9,6 +9,19 @@
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
 <!doctype html>
 <html lang="uz">
 <head>
@@ -63,24 +76,23 @@ button{font:inherit;cursor:pointer}
 .search-cancel:active{transform:scale(.98)}
 
 
-/* O‘yin yakuni oynasi va doska effekti */
+/* O‘yin yakuni doskaning pastida ko‘rsatiladi */
 .board-wrap{position:relative;transition:box-shadow .35s ease,filter .35s ease}
 .board-wrap.result-win{animation:boardWinPulse 1.1s ease-in-out 2;box-shadow:0 0 0 3px #35d987,0 0 34px #35d987aa,inset 0 0 24px #35d98733}
 .board-wrap.result-loss{animation:boardLossPulse .55s ease-in-out 2;box-shadow:0 0 0 3px #ff5968,0 0 30px #ff596899,inset 0 0 24px #ff596833}
 @keyframes boardWinPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
 @keyframes boardLossPulse{0%,100%{transform:translateX(0);filter:brightness(1)}25%{transform:translateX(-4px);filter:brightness(.8)}75%{transform:translateX(4px);filter:brightness(.8)}}
-.game-result-overlay{display:none;position:fixed;inset:0;z-index:100000;align-items:center;justify-content:center;padding:22px;background:#050918c9;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-.game-result-overlay.active{display:flex}
-.game-result-card{width:100%;max-width:370px;padding:28px 20px 22px;text-align:center;border:1px solid #52648d;border-radius:26px;background:linear-gradient(150deg,#1c294b,#101a34);box-shadow:0 18px 60px #000b;animation:resultCardIn .38s cubic-bezier(.2,.8,.2,1)}
-@keyframes resultCardIn{from{opacity:0;transform:translateY(18px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
-.game-result-symbol{width:76px;height:76px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:43px;font-weight:900;background:#254d3e;color:#75ffc0;border:2px solid #52d99a;box-shadow:0 0 28px #35d98766}
-.game-result-card.loss .game-result-symbol{background:#542a39;color:#ff9aa4;border-color:#ff6575;box-shadow:0 0 28px #ff596866}
-.game-result-card h2{margin:0 0 9px;font-size:27px;font-weight:900;color:#fff;letter-spacing:.5px}
-.game-result-card p{margin:0 0 22px;color:#c4cee2;font-size:14px;line-height:1.5}
-.game-result-actions{display:grid;gap:10px}
-.game-result-actions button{width:100%;min-height:48px;border-radius:14px;font:800 14px Arial,system-ui,sans-serif}
+.board-result{display:none;margin-top:12px;padding:14px 12px 12px;text-align:center;border:1px solid #52648d;border-radius:17px;background:linear-gradient(150deg,#1c294b,#101a34);animation:resultCardIn .35s ease}
+.board-result.active{display:block}
+@keyframes resultCardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.board-result h2{margin:0 0 6px;font-size:23px;font-weight:900;color:#75ffc0;letter-spacing:.4px}
+.board-result.loss h2{color:#ff8995}
+.board-result p{margin:0 0 12px;color:#c4cee2;font-size:13px;line-height:1.4}
+.board-result-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.board-result-actions button{width:100%;min-height:44px;padding:8px 6px;border-radius:12px;font:800 12px Arial,system-ui,sans-serif}
 .result-main-menu{border:1px solid #60749e;background:#263858;color:#fff}
-.result-search-again{border:1px solid #55b98b;background:linear-gradient(135deg,#28a96f,#167b55);color:#fff;box-shadow:0 6px 18px #1ba56b55}
+.result-play-again{border:1px solid #55b98b;background:linear-gradient(135deg,#28a96f,#167b55);color:#fff;box-shadow:0 6px 18px #1ba56b55}
+@media(max-width:360px){.board-result-actions{grid-template-columns:1fr}.board-result{padding:11px}}
 
 </style>
 </head>
@@ -92,7 +104,17 @@ button{font:inherit;cursor:pointer}
   <span style="text-align:right"><small>O‘YINCHI</small><b id="playerColor">Rang aniqlanmoqda</b></span>
 </div>
 <div class="status" id="status" aria-live="polite">O‘yin boshlanmoqda</div>
-<div class="board-wrap"><div class="board" id="board" aria-label="8 ga 8 o'yin doskasi"></div></div>
+<div class="board-wrap" id="boardWrap">
+  <div class="board" id="board" aria-label="8 ga 8 o'yin doskasi"></div>
+  <section class="board-result" id="boardResult" aria-live="assertive">
+    <h2 id="boardResultTitle">G‘ALABA!</h2>
+    <p id="boardResultMessage">O‘yin tugadi</p>
+    <div class="board-result-actions">
+      <button type="button" class="result-main-menu" id="resultMainMenu">ASOSIY MENU</button>
+      <button type="button" class="result-play-again" id="resultPlayAgain">QAYTA O‘YNASH</button>
+    </div>
+  </section>
+</div>
 <div class="legend"><span><i class="dot green"></i>Oddiy yurish</span><span><i class="dot orange"></i>Sakrash</span></div>
 <div class="controls"><button class="new" id="newGame">Yangi o‘yin</button></div>
 </main>
@@ -104,18 +126,6 @@ button{font:inherit;cursor:pointer}
     <div class="search-rating">HOZIR ONLINE: <b id="onlineCount">0</b></div>
     <div class="search-time" id="searchTime">30s</div>
     <button class="search-cancel" id="searchCancel" type="button">Qidiruvni bekor qilish</button>
-  </div>
-</div>
-
-<div class="game-result-overlay" id="gameResultOverlay" aria-live="assertive">
-  <div class="game-result-card" id="gameResultCard">
-    <div class="game-result-symbol" id="gameResultSymbol">★</div>
-    <h2 id="gameResultTitle">G‘ALABA!</h2>
-    <p id="gameResultMessage">O‘yin tugadi</p>
-    <div class="game-result-actions">
-      <button type="button" class="result-main-menu" id="resultMainMenu">Asosiy menyu</button>
-      <button type="button" class="result-search-again" id="resultSearchAgain">Qayta qidiruv</button>
-    </div>
   </div>
 </div>
 
@@ -195,23 +205,23 @@ async function animatePath(from,path){
  for(const next of path){const owner=board[cur[0]][cur[1]];board[next[0]][next[1]]=owner;board[cur[0]][cur[1]]=null;draw();await sleep(130);cur=[...next];}
 }
 function finish(winner,message){
- gameOver=true;busy=false;selected=null;draw();
+ if(gameOver)return;
+ gameOver=true;busy=false;pendingMove=false;selected=null;draw();
  const won=winner==="player";
  const resultMessage=message||(won?"Siz g‘alaba qozondingiz!":"Mag‘lub bo‘ldingiz.");
  setStatus(resultMessage);
  if(searchTimer)clearTimeout(searchTimer);
+ const wrap=$("boardWrap");
+ wrap.classList.remove("result-win","result-loss");
+ void wrap.offsetWidth;
+ wrap.classList.add(won?"result-win":"result-loss");
+ $("boardResult").classList.toggle("loss",!won);
+ $("boardResultTitle").textContent=won?"G‘ALABA!":"MAG‘LUBIYAT";
+ $("boardResultMessage").textContent=resultMessage;
+ $("boardResult").classList.add("active");
  if(mode==="online"){
   roomId=null;
   $("newGame").textContent="Qayta qidirish";
-  const wrap=document.querySelector(".board-wrap");
-  wrap.classList.remove("result-win","result-loss");
-  void wrap.offsetWidth;
-  wrap.classList.add(won?"result-win":"result-loss");
-  $("gameResultCard").classList.toggle("loss",!won);
-  $("gameResultSymbol").textContent=won?"★":"×";
-  $("gameResultTitle").textContent=won?"G‘ALABA!":"MAG‘LUBIYAT";
-  $("gameResultMessage").textContent=resultMessage;
-  $("gameResultOverlay").classList.add("active");
  }
 }
 async function doBotMove(){
@@ -250,6 +260,8 @@ function onCellClick(r,c){
 }
 function newBotGame(){
  if(mode!=="bot")return;
+ $("boardResult").classList.remove("active","loss");
+ $("boardWrap").classList.remove("result-win","result-loss");
  if(worker){worker.terminate();worker=null;}
  board=createInitialBoard();boardEl.classList.remove("perspective-black");sides=randomSides();turn=sides.firstTurn===sides.playerColor?"player":"bot";selected=null;busy=false;gameOver=false;
  $("playerColor").textContent=`${colorName(sides.playerColor)} donalar`;
@@ -266,6 +278,8 @@ function send(payload){
 }
 function startOnline(){
  if(mode!=="online")return;
+ $("boardResult").classList.remove("active","loss");
+ $("boardWrap").classList.remove("result-win","result-loss");
  hideSearchOverlay();leaveSocketOnly();roomId=null;searching=true;gameOver=false;busy=true;selected=null;
  board=createInitialBoard();boardEl.classList.remove("perspective-black");sides={playerColor:"white",botColor:"black"};turn="player";draw();
  setStatus("Raqib qidirilmoqda...");showSearchOverlay();
@@ -335,21 +349,15 @@ $("newGame").addEventListener("click",()=>{if(mode==="bot")newBotGame();else if(
 $("back").addEventListener("click",()=>mode==="online"&&searching?leaveOnline(true):location.href="/app/#oyinlar");
 $("searchCancel").addEventListener("click",()=>leaveOnline(true));
 $("resultMainMenu").addEventListener("click",()=>{
- hideResultOverlay();
  leaveSocketOnly();
  location.href="/app/#oyinlar";
 });
-$("resultSearchAgain").addEventListener("click",()=>{
- hideResultOverlay();
- const wrap=document.querySelector(".board-wrap");
- wrap.classList.remove("result-win","result-loss");
- startOnline();
+$("resultPlayAgain").addEventListener("click",()=>{
+ $("boardResult").classList.remove("active","loss");
+ $("boardWrap").classList.remove("result-win","result-loss");
+ if(mode==="bot")newBotGame();
+ else startOnline();
 });
-function hideResultOverlay(){
- $("gameResultOverlay").classList.remove("active");
- const wrap=document.querySelector(".board-wrap");
- wrap.classList.remove("result-win","result-loss");
-}
 
 window.addEventListener("pagehide",()=>{if(mode==="online"&&socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:"cancel_search"}));hideSearchOverlay();leaveSocketOnly();});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&mode==="online"&&socket?.readyState===WebSocket.OPEN)send({type:"ping"});});
@@ -360,6 +368,10 @@ if(mode==="online")startOnline();else newBotGame();
   <script src="/presence.js" defer></script>
 </body>
 </html>
+
+
+
+
 
 
 
