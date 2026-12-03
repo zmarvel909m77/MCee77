@@ -1,0 +1,65 @@
+/*
+ * Android WebView rendering normalization.
+ * These rules are scoped to Android only; iPhone/iOS rendering is untouched.
+ * Layout dimensions, spacing, colors and component styling remain authored
+ * by each page's existing iPhone-reference styles.
+ */
+html.platform-android,
+html.platform-android body {
+  -webkit-text-size-adjust: 100% !important;
+  text-size-adjust: 100% !important;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+
+html.platform-android *,
+html.platform-android *::before,
+html.platform-android *::after {
+  box-sizing: border-box;
+}
+
+html.platform-android button,
+html.platform-android input,
+html.platform-android textarea,
+html.platform-android select {
+  font-family: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html.platform-android button {
+  touch-action: manipulation;
+}
+
+html.platform-android img,
+html.platform-android svg {
+  flex-shrink: 0;
+}
+
+html.platform-android #app {
+  width: 100% !important;
+  max-width: 480px;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+}
+
+html.platform-android #views,
+html.platform-android .views {
+  min-width: 0;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+html.platform-android .tabbar {
+  flex-shrink: 0;
+  padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+}
+
+html.platform-android .sheet-backdrop,
+html.platform-android .online-game-modal {
+  -webkit-backdrop-filter: blur(12px);
+}
