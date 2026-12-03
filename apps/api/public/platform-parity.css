@@ -1,0 +1,74 @@
+/* Android Telegram WebView normalization. iPhone styles are intentionally untouched. */
+html.mc-android {
+  --mc-viewport-height: 100dvh;
+  --mc-content-safe-top: 0px;
+  height: var(--mc-viewport-height);
+  min-height: var(--mc-viewport-height);
+  max-height: var(--mc-viewport-height);
+  overflow: hidden;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+html.mc-android body {
+  min-height: var(--mc-viewport-height);
+  height: var(--mc-viewport-height);
+  max-height: var(--mc-viewport-height);
+  overscroll-behavior: none;
+}
+html.mc-android button,
+html.mc-android input,
+html.mc-android select,
+html.mc-android textarea {
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+html.mc-android img,
+html.mc-android canvas,
+html.mc-android video {
+  max-width: 100%;
+}
+/* Main app and all game canvases use Telegram's stable visible height. */
+html.mc-android #app,
+html.mc-android #wrap,
+html.mc-android main.app {
+  height: var(--mc-viewport-height);
+  max-height: var(--mc-viewport-height);
+  min-height: 0;
+}
+/* Burchak: prevent the narrow-screen rule from collapsing the iPhone-style top gap. */
+html.mc-android body:has(.app > header) {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+html.mc-android .app:has(> header) {
+  height: var(--mc-viewport-height);
+  min-height: 0;
+  padding: max(50px, calc(50px + var(--mc-content-safe-top))) 10px 10px !important;
+  gap: 8px !important;
+}
+html.mc-android .app:has(> header) .board-wrap {
+  padding: 12px;
+  border-radius: 30px;
+}
+/* KIDO CHOP: preserve the same safe top and full-height game frame on Android. */
+html.mc-android #wrap {
+  padding-top: max(8px, calc(8px + var(--mc-content-safe-top)));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+/* 2048: avoid body padding being added outside a 100vh game container. */
+html.mc-android body:has(> .app#app) {
+  height: var(--mc-viewport-height);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+html.mc-android body:has(> .app#app) > .app#app {
+  height: 100%;
+  min-height: 0;
+  padding-top: 18px;
+  padding-bottom: 20px;
+}
+/* Rocket Bird: keep the playfield centered inside the actual Telegram viewport. */
+html.mc-android #game {
+  max-height: calc(var(--mc-viewport-height) - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
