@@ -2,6 +2,14 @@
 <!DOCTYPE html>
 <html lang="uz">
   <head>
+<script>
+(function(){
+  if (/Android/i.test(navigator.userAgent || "")) {
+    document.documentElement.classList.add("platform-android");
+  }
+})();
+</script>
+
     <meta charset="UTF-8" />
     <meta
       name="viewport"
@@ -91,7 +99,8 @@
         width: 100%;
       }
     </style>
-  </head>
+    <link rel="stylesheet" href="../platform-parity.css" />
+</head>
   <body>
     <main>
       <p class="brand">MCee Game</p>
