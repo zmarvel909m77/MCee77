@@ -3,14 +3,6 @@
 <!DOCTYPE html>
 <html lang="uz">
   <head>
-<script>
-(function(){
-  if (/Android/i.test(navigator.userAgent || "")) {
-    document.documentElement.classList.add("platform-android");
-  }
-})();
-</script>
-
     <meta charset="UTF-8" />
     <meta
       name="viewport"
@@ -19,7 +11,8 @@
     <title>Rocket Bird — GAME BOT</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <link rel="stylesheet" href="./styles.css" />
-    <link rel="stylesheet" href="../app/platform-parity.css" />
+    <script src="/platform-parity.js"></script>
+  <link rel="stylesheet" href="/platform-parity.css">
 </head>
   <body>
     <div id="app">
