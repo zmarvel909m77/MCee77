@@ -200,6 +200,12 @@ export class UserRepository {
       );
       CREATE INDEX IF NOT EXISTS idx_2048_best_score
         ON game_2048_scores(best_score DESC);
+
+      CREATE TABLE IF NOT EXISTS game_2048_sessions (
+        user_id TEXT PRIMARY KEY REFERENCES users(id),
+        state TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
     `);
   }
 
@@ -267,6 +273,12 @@ export class UserRepository {
       );
       CREATE INDEX IF NOT EXISTS idx_2048_best_score
         ON game_2048_scores(best_score DESC);
+
+      CREATE TABLE IF NOT EXISTS game_2048_sessions (
+        user_id TEXT PRIMARY KEY REFERENCES users(id),
+        state TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
     `);
 
     // Migration-safe for existing SQLite DBs created before newer columns.
@@ -452,6 +464,36 @@ export class UserRepository {
       );
       return { bestScore, isNewBest: safePoints > previous };
     });
+  }
+
+  /** Persist an unfinished 2048 game for the authenticated Telegram user. */
+  async get2048Session(userId: string): Promise<Record<string, unknown> | null> {
+    const row = await this.db.get<{ state: string }>(
+      `SELECT state FROM game_2048_sessions WHERE user_id = ?`,
+      [userId],
+    );
+    if (!row?.state) return null;
+    try {
+      return JSON.parse(row.state) as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+  }
+
+  async save2048Session(userId: string, state: Record<string, unknown>): Promise<void> {
+    const now = new Date().toISOString();
+    await this.db.run(
+      `INSERT INTO game_2048_sessions (user_id, state, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(user_id) DO UPDATE SET
+         state = excluded.state,
+         updated_at = excluded.updated_at`,
+      [userId, JSON.stringify(state), now],
+    );
+  }
+
+  async delete2048Session(userId: string): Promise<void> {
+    await this.db.run(`DELETE FROM game_2048_sessions WHERE user_id = ?`, [userId]);
   }
 
   async get2048Leaderboard(limit = 7): Promise<Array<{ rank: number; displayName: string; username: string | null; bestScore: number }>> {
