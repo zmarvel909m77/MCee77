@@ -68,11 +68,48 @@ body{padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);display:f
 const tg=window.Telegram?.WebApp;
 try{tg?.ready();tg?.expand();tg?.disableVerticalSwipes?.()}catch{}
 const $=id=>document.getElementById(id),boardEl=$('board'),app=$('app');
-let board,score=0,best=Number(localStorage.getItem('mc2048_best')||0),tileRecord=Number(localStorage.getItem('mc2048_tile_best')||0),over=false,nextId=1,tileNodes=new Map(),gameVersion=0;
+let board,score=0,best=Number(localStorage.getItem('mc2048_best')||0),tileRecord=Number(localStorage.getItem('mc2048_tile_best')||0),over=false,nextId=1,tileNodes=new Map(),gameVersion=0,restoring=true,saveQueue=Promise.resolve();
 const dirs={up:[-1,0],down:[1,0],left:[0,-1],right:[0,1]};
 $('best').textContent=best;$('tileRecord').textContent=tileRecord;
 for(let i=0;i<16;i++){const cell=document.createElement('div');cell.className='cell';boardEl.appendChild(cell)}
 function newTile(value){return{id:nextId++,value}}
+function currentSession(){return{board:board.map(row=>row.map(tile=>tile?{id:tile.id,value:tile.value}:null)),score,tileRecord,nextId}}
+function saveLocalSession(){try{localStorage.setItem('mc2048_active_game',JSON.stringify(currentSession()))}catch{}}
+function clearLocalSession(){try{localStorage.removeItem('mc2048_active_game')}catch{}}
+function saveServerSession(){
+  if(!tg?.initData)return;
+  const session=currentSession();
+  saveLocalSession();
+  saveQueue=saveQueue.then(()=>fetch('/api/v1/2048/session/save',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,session})})).catch(()=>{});
+}
+async function clearServerSession(){
+  clearLocalSession();
+  if(!tg?.initData)return;
+  try{await fetch('/api/v1/2048/session/clear',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})})}catch{}
+}
+function restoreSession(session){
+  if(!session||!Array.isArray(session.board)||session.board.length!==4)return false;
+  if(!session.board.every(row=>Array.isArray(row)&&row.length===4))return false;
+  board=session.board.map(row=>row.map(tile=>tile?{id:Number(tile.id),value:Number(tile.value)}:null));
+  if(board.flat().some(tile=>tile&&(!Number.isSafeInteger(tile.id)||!Number.isSafeInteger(tile.value)||tile.value<2)))return false;
+  score=Math.max(0,Number(session.score)||0);
+  tileRecord=Math.max(0,Number(session.tileRecord)||0);
+  nextId=Math.max(1,Number(session.nextId)||1);
+  over=false;gameVersion++;tileNodes.forEach(node=>node.remove());tileNodes.clear();
+  $('overlay').style.display='none';render(true);return true;
+}
+async function loadSavedSession(){
+  let session=null,serverChecked=false;
+  if(tg?.initData){
+    try{
+      const response=await fetch('/api/v1/2048/session/load',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData})});
+      if(response.ok){const data=await response.json();session=data.session||null;serverChecked=true}
+    }catch{}
+  }
+  if(!serverChecked){try{session=JSON.parse(localStorage.getItem('mc2048_active_game')||'null')}catch{}}
+  if(!restoreSession(session)){fresh()}else{saveLocalSession()}
+  restoring=false;
+}
 function fresh(){gameVersion++;board=Array.from({length:4},()=>Array(4).fill(null));score=0;over=false;tileNodes.forEach(node=>node.remove());tileNodes.clear();$('overlay').style.display='none';spawn();spawn();render(true)}
 function spawn(){const empty=[];for(let r=0;r<4;r++)for(let c=0;c<4;c++)if(!board[r][c])empty.push([r,c]);if(!empty.length)return;const [r,c]=empty[Math.floor(Math.random()*empty.length)];board[r][c]=newTile(Math.random()<.9?2:4)}
 function positionTile(node,r,c,animate=true){const gap=8,size=boardEl.clientWidth,cell=(size-gap*3)/4;node.style.width=cell+'px';node.style.height=cell+'px';const x=c*(cell+gap),y=r*(cell+gap);if(!animate){node.style.transition='none';node.style.transform=`translate3d(${x}px,${y}px,0)`;node.getBoundingClientRect();node.style.transition='';return}node.style.transform=`translate3d(${x}px,${y}px,0)`}
@@ -81,10 +118,17 @@ for(const [id,node] of tileNodes)if(!activeIds.has(id)){node.classList.add('remo
 $('score').textContent=score;$('best').textContent=best;$('tileRecord').textContent=tileRecord}
 async function load2048Leaderboard(){const box=$('leaderboardList');try{const response=await fetch('/api/v1/2048/leaderboard?limit=10');if(!response.ok)throw new Error('leaderboard request failed');const data=await response.json();box.replaceChildren();if(!data.items?.length){box.textContent='Hozircha natijalar yo‘q';box.className='leaderboard-list leaderboard-empty';return}data.items.forEach(item=>{const row=document.createElement('div');row.className='leaderboard-row';const rank=document.createElement('strong');rank.textContent=item.rank+'.';const name=document.createElement('span');name.textContent=item.displayName;const points=document.createElement('em');points.textContent=Number(item.bestScore).toLocaleString('uz-UZ');row.append(rank,name,points);box.appendChild(row)})}catch{box.textContent='Reytingni yuklab bo‘lmadi'}}
 async function submit2048Score(){const initData=window.Telegram?.WebApp?.initData||'';if(!initData){$('endText').textContent+=' Reyting uchun o‘yinni Telegram ichidan oching.';return}try{const response=await fetch('/api/v1/2048/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData,points:tileRecord})});if(!response.ok)throw new Error('score submit failed');const result=await response.json();best=Math.max(best,Number(result.bestScore)||0);$('best').textContent=best;localStorage.setItem('mc2048_best',String(best));await load2048Leaderboard()}catch{$('endText').textContent+=' Natijani serverga yuborib bo‘lmadi.'}}
-function move(dir){if(over)return;const previousTileRecord=tileRecord;const [dr,dc]=dirs[dir],old=board.map(row=>row.slice()),mergedIds=new Set();for(let line=0;line<4;line++){const cells=[];for(let k=0;k<4;k++){const r=dr===0?line:(dr===-1?k:3-k),c=dc===0?line:(dc===-1?k:3-k);cells.push([r,c])}const tiles=cells.map(([r,c])=>board[r][c]).filter(Boolean),result=[];for(let i=0;i<tiles.length;i++){const current=tiles[i],next=tiles[i+1];if(next&&current.value===next.value){current.value*=2;score+=current.value;if(current.value>tileRecord){tileRecord=current.value;localStorage.setItem('mc2048_tile_best',String(tileRecord));$('tileRecord').textContent=tileRecord}mergedIds.add(current.id);result.push(current);i++}else result.push(current)}while(result.length<4)result.push(null);cells.forEach(([r,c],i)=>{board[r][c]=result[i]})}
-const changed=board.some((row,r)=>row.some((tile,c)=>tile!==old[r][c]));if(!changed)return;const currentVersion=gameVersion;spawn();if(score>best){best=score;localStorage.setItem('mc2048_best',String(best))}render();if(tileRecord>previousTileRecord)submit2048Score();for(const id of mergedIds){const node=tileNodes.get(id);if(node){node.classList.remove('merging');void node.offsetWidth;node.classList.add('merging')}}
-setTimeout(()=>{if(currentVersion!==gameVersion||over)return;if(!movesLeft()){over=true;$('endTitle').textContent='O‘yin tugadi';$('endText').textContent='Score: '+score+' | TOP NUMBER: '+tileRecord;$('overlay').style.display='flex';submit2048Score()}},140)}
+function move(dir){if(over||restoring)return;const previousTileRecord=tileRecord;const [dr,dc]=dirs[dir],old=board.map(row=>row.slice()),mergedIds=new Set();for(let line=0;line<4;line++){const cells=[];for(let k=0;k<4;k++){const r=dr===0?line:(dr===-1?k:3-k),c=dc===0?line:(dc===-1?k:3-k);cells.push([r,c])}const tiles=cells.map(([r,c])=>board[r][c]).filter(Boolean),result=[];for(let i=0;i<tiles.length;i++){const current=tiles[i],next=tiles[i+1];if(next&&current.value===next.value){current.value*=2;score+=current.value;if(current.value>tileRecord){tileRecord=current.value;localStorage.setItem('mc2048_tile_best',String(tileRecord));$('tileRecord').textContent=tileRecord}mergedIds.add(current.id);result.push(current);i++}else result.push(current)}while(result.length<4)result.push(null);cells.forEach(([r,c],i)=>{board[r][c]=result[i]})}
+const changed=board.some((row,r)=>row.some((tile,c)=>tile!==old[r][c]));if(!changed)return;const currentVersion=gameVersion;spawn();if(score>best){best=score;localStorage.setItem('mc2048_best',String(best))}render();saveServerSession();if(tileRecord>previousTileRecord)submit2048Score();for(const id of mergedIds){const node=tileNodes.get(id);if(node){node.classList.remove('merging');void node.offsetWidth;node.classList.add('merging')}}
+setTimeout(()=>{if(currentVersion!==gameVersion||over)return;if(!movesLeft()){over=true;$('endTitle').textContent='O‘yin tugadi';$('endText').textContent='Score: '+score+' | TOP NUMBER: '+tileRecord;$('overlay').style.display='flex';void clearServerSession();submit2048Score()}},140)}
 function movesLeft(){if(board.flat().some(tile=>!tile))return true;for(let r=0;r<4;r++)for(let c=0;c<4;c++){const value=board[r][c]?.value;if((r<3&&value===board[r+1][c]?.value)||(c<3&&value===board[r][c+1]?.value))return true}return false}
+window.addEventListener('pagehide',()=>{
+  if(!board||over)return;
+  saveLocalSession();
+  if(tg?.initData){
+    try{fetch('/api/v1/2048/session/save',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,session:currentSession()})})}catch{}
+  }
+});
 document.addEventListener('keydown',e=>{const map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'};if(map[e.key]){e.preventDefault();move(map[e.key])}});
 let sx=0,sy=0,swiping=false,activePointer=null;
 app.addEventListener('pointerdown',e=>{if(over||e.target.closest('button'))return;sx=e.clientX;sy=e.clientY;swiping=true;activePointer=e.pointerId;try{app.setPointerCapture(e.pointerId)}catch{}});
@@ -92,7 +136,9 @@ app.addEventListener('pointerup',e=>{if(!swiping||e.pointerId!==activePointer)re
 app.addEventListener('pointercancel',()=>{swiping=false;activePointer=null});
 if('ResizeObserver'in window)new ResizeObserver(()=>{if(!board)return;for(let r=0;r<4;r++)for(let c=0;c<4;c++){const tile=board[r][c];if(tile){const node=tileNodes.get(tile.id);if(node)positionTile(node,r,c,false)}}}).observe(boardEl);
 $('backButton').onclick=()=>{if(window.history.length>1)window.history.back();else tg?.close()};
-$('again').onclick=fresh;fresh();load2048Leaderboard();
+$('again').onclick=()=>{void clearServerSession();fresh()};
+loadSavedSession();
+load2048Leaderboard();
 })();
 </script>
   <script src="/presence.js" defer></script>
