@@ -1,6 +1,4 @@
 
-
-
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, existsSync, createReadStream } from "node:fs";
 import { resolve, dirname, extname, join } from "node:path";
@@ -588,6 +586,75 @@ app.post("/api/v1/scores", async (request, reply) => {
     score: result.score,
     user: userPayload(result.user),
   };
+});
+
+/**
+ * Load/save an unfinished 2048 game. The session is tied to the verified
+ * Telegram account, so it survives closing or restarting the Mini App.
+ */
+app.post("/api/v1/2048/session/load", async (request, reply) => {
+  const body = (request.body ?? {}) as IdentityBody;
+  const identity = resolveTelegramIdentity(body, {
+    botToken,
+    allowDevScoreSubmit,
+    log: request.log,
+  });
+  if (!identity.ok) return reply.code(identity.status).send({ error: identity.error });
+  const user = await upsertFromIdentity(users, identity);
+  return { ok: true, session: await users.get2048Session(user.id) };
+});
+
+app.post("/api/v1/2048/session/save", async (request, reply) => {
+  const body = (request.body ?? {}) as IdentityBody & { session?: unknown };
+  const identity = resolveTelegramIdentity(body, {
+    botToken,
+    allowDevScoreSubmit,
+    log: request.log,
+  });
+  if (!identity.ok) return reply.code(identity.status).send({ error: identity.error });
+
+  const session = body.session as any;
+  const validBoard =
+    Array.isArray(session?.board) &&
+    session.board.length === 4 &&
+    session.board.every((row: unknown) =>
+      Array.isArray(row) && row.length === 4 &&
+      row.every((tile: any) =>
+        tile === null ||
+        (tile && Number.isSafeInteger(tile.id) && tile.id > 0 &&
+         Number.isSafeInteger(tile.value) && tile.value >= 2 && tile.value <= 10_000_000),
+      ),
+    );
+  if (
+    !validBoard ||
+    !Number.isSafeInteger(session.score) || session.score < 0 ||
+    !Number.isSafeInteger(session.tileRecord) || session.tileRecord < 0 ||
+    !Number.isSafeInteger(session.nextId) || session.nextId < 1
+  ) {
+    return reply.code(400).send({ error: "invalid 2048 session" });
+  }
+
+  const user = await upsertFromIdentity(users, identity);
+  await users.save2048Session(user.id, {
+    board: session.board,
+    score: Math.min(session.score, 100_000_000),
+    tileRecord: Math.min(session.tileRecord, 10_000_000),
+    nextId: Math.min(session.nextId, 100_000_000),
+  });
+  return { ok: true };
+});
+
+app.post("/api/v1/2048/session/clear", async (request, reply) => {
+  const body = (request.body ?? {}) as IdentityBody;
+  const identity = resolveTelegramIdentity(body, {
+    botToken,
+    allowDevScoreSubmit,
+    log: request.log,
+  });
+  if (!identity.ok) return reply.code(identity.status).send({ error: identity.error });
+  const user = await upsertFromIdentity(users, identity);
+  await users.delete2048Session(user.id);
+  return { ok: true };
 });
 
 /** 2048 leaderboard is independent from the Kido Chop leaderboard. */
