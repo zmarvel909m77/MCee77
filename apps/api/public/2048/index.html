@@ -1,4 +1,5 @@
 
+
 <!doctype html>
 <html lang="uz">
 <head>
@@ -15,7 +16,10 @@
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#30205a,#101020 65%);color:#fff;font-family:Manrope,sans-serif;overscroll-behavior:none}
 body{padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);display:flex;justify-content:center;touch-action:none}
 .app{width:min(100%,460px);height:100%;min-height:100%;display:flex;flex-direction:column;padding:18px 0 20px;touch-action:none;user-select:none;-webkit-user-select:none}
-.back-button{width:112px;height:38px;flex:0 0 38px;border:1px solid #ffffff20;border-radius:12px;background:#292640;color:#fff;font:900 12px Manrope,sans-serif;letter-spacing:1px;display:flex;align-items:center;justify-content:center;margin-top:30px;margin-bottom:12px;padding:0;cursor:pointer;touch-action:manipulation}
+.back-button{width:112px;height:38px;flex:0 0 38px;border:1px solid #60a5fa;border-radius:12px;background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;font:900 12px Manrope,sans-serif;letter-spacing:1px;display:flex;align-items:center;justify-content:center;margin-top:30px;margin-bottom:12px;padding:0;cursor:pointer;touch-action:manipulation;box-shadow:0 5px 16px #2563eb55;transition:transform .14s ease,background .14s ease,box-shadow .14s ease,filter .14s ease;transform:translateY(0);user-select:none;-webkit-user-select:none}
+.back-button:hover{background:linear-gradient(135deg,#60a5fa,#3b82f6);box-shadow:0 7px 20px #2563eb77}
+.back-button:active{transform:scale(.94) translateY(2px);filter:brightness(.88);box-shadow:0 2px 7px #2563eb55}
+.back-button:focus-visible{outline:2px solid #bfdbfe;outline-offset:3px}
 .heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:14px;transform:translateY(7px)}
 .heading h1{font-size:52px;line-height:1;margin:0;font-weight:900;letter-spacing:-4px}
 .stats{display:flex;gap:8px}
@@ -40,7 +44,7 @@ body{padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);display:f
 .dialog{width:min(100%,330px);background:#24213b;border:1px solid #ffffff25;border-radius:22px;padding:25px;text-align:center;box-shadow:0 20px 60px #0009}
 .dialog h2{margin:0 0 8px;font-size:26px}
 .dialog p{color:#c3bfd8;font-size:13px}
-.action{width:100%;border:0;border-radius:13px;padding:13px 8px;font:800 13px Manrope;background:#8c68ef;color:#fff;margin-top:12px;touch-action:manipulation}
+.action{width:100%;border:0;border-radius:13px;padding:13px 8px;font:800 13px Manrope;background:#8c68ef;color:#fff;margin-top:12px;touch-action:manipulation;cursor:pointer;transition:transform .14s ease,filter .14s ease}.action:active{transform:scale(.97);filter:brightness(.9)}.cancel-action{background:#393650;border:1px solid #ffffff20}
 .leaderboard{margin-top:12px;padding:12px 14px;border:1px solid #ffffff18;border-radius:15px;background:#211f36;max-height:155px;overflow:auto}
 .leaderboard-head{display:flex;justify-content:space-between;color:#c9b9ff;font-size:11px;margin-bottom:8px}
 .leaderboard-head span{color:#8984a6}
@@ -61,7 +65,7 @@ body{padding:env(safe-area-inset-top) 14px env(safe-area-inset-bottom);display:f
 <div class="board-wrap"><div class="board" id="board" aria-label="2048 o‘yin maydoni"></div></div>
 <div class="leaderboard"><div class="leaderboard-head"><strong>RATING</strong><span>TOP 7</span></div><div id="leaderboardList" class="leaderboard-empty">Reyting yuklanmoqda...</div></div>
 </main>
-<div class="overlay" id="overlay"><div class="dialog"><h2 id="endTitle">O‘yin tugadi</h2><p id="endText">Natija: 0</p><button class="action" id="again">Qayta o‘ynash</button></div></div>
+<div class="overlay" id="overlay"><div class="dialog"><h2 id="endTitle">Game Over</h2><p id="endText">Score: 0</p><button class="action" id="again">Play Again</button><button class="action cancel-action" id="cancelRestart" style="display:none">NO</button></div></div>
 <script>
 (()=>{
 const tg=window.Telegram?.WebApp;
@@ -134,8 +138,9 @@ app.addEventListener('pointerdown',e=>{if(over||e.target.closest('button'))retur
 app.addEventListener('pointerup',e=>{if(!swiping||e.pointerId!==activePointer)return;swiping=false;activePointer=null;if(over)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))<14)return;if(Math.abs(dx)>Math.abs(dy))move(dx>0?'right':'left');else move(dy>0?'down':'up')});
 app.addEventListener('pointercancel',()=>{swiping=false;activePointer=null});
 if('ResizeObserver'in window)new ResizeObserver(()=>{if(!board)return;for(let r=0;r<4;r++)for(let c=0;c<4;c++){const tile=board[r][c];if(tile){const node=tileNodes.get(tile.id);if(node)positionTile(node,r,c,false)}}}).observe(boardEl);
-$('backButton').onclick=()=>{if(restoring)return;fresh();saveServerSession()};
-$('again').onclick=()=>{fresh();saveServerSession()};
+$('backButton').onclick=()=>{if(restoring||over)return;$('endTitle').textContent='RESTART GAME?';$('endText').textContent='Are you sure you want to restart?';$('again').textContent='YES';$('cancelRestart').style.display='block';$('overlay').style.display='flex'};
+$('again').onclick=()=>{fresh();$('again').textContent='Play Again';$('cancelRestart').style.display='none';saveServerSession()};
+$('cancelRestart').onclick=()=>{$('overlay').style.display='none';$('again').textContent='Play Again';$('cancelRestart').style.display='none'};
 loadSavedSession();
 load2048Leaderboard();
 })();
